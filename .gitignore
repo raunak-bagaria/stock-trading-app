@@ -1,0 +1,35 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Env files
+.env
+
+# Build files
+*.class
+
+# Temporary files
+*.tmp
+*.swp
+
+# Node (if frontend later)
+node_modules/
+
+# Coverage
+coverage/
+
+# H2 DB files (if persisted)
+*.mv.db
+*.trace.db
