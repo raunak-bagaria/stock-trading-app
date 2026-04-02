@@ -12,7 +12,7 @@ public class Expert extends User {
     private String credentials;   // e.g., "CFA", "MBA Finance"
 
     // One expert can give many stock ratings
-    @OneToMany(mappedBy = "expert", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "analyst", cascade = CascadeType.ALL)
     private List<ExpertRating> ratingsProvided;
 
     public Expert() {

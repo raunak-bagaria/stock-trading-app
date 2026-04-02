@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trade Terminal | Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="dark-theme">
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <span class="logo-icon">▲</span>
+                <h2>TradePro</h2>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-item active" data-view="dashboard">
+                    <span class="icon">⊞</span> Dashboard
+                </button>
+                <button class="nav-item" data-view="market">
+                    <span class="icon">📈</span> Market
+                </button>
+                <button class="nav-item" data-view="portfolio">
+                    <span class="icon">💼</span> Portfolio
+                </button>
+                <button class="nav-item" data-view="orders">
+                    <span class="icon">⏱</span> Orders
+                </button>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar">JS</div>
+                <div class="user-info">
+                    <h4>John Smith</h4>
+                    <p>Standard Investor</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view-section active">
+                <header class="section-header">
+                    <h1>Dashboard Overview</h1>
+                    <div class="date-display" id="current-date">Wed, Apr 01, 2026</div>
+                </header>
+
+                <div class="dashboard-cards">
+                    <div class="card glass-panel highlight-card">
+                        <h3>Total Portfolio Value</h3>
+                        <div class="value positive" id="portfolio-total">$128,450.00</div>
+                        <div class="subtitle">+ $1,240.50 Today (1.2%)</div>
+                    </div>
+                    
+                    <div class="card glass-panel">
+                        <h3>Available Cash</h3>
+                        <div class="value">$45,000.00</div>
+                        <button class="btn-primary btn-small mt-2" onclick="alert('Deposit flow simulated');">Deposit Funds</button>
+                    </div>
+                </div>
+
+                <div class="market-overview mt-4">
+                    <h2>Market Movers</h2>
+                    <div class="market-grid" id="market-movers-grid">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Market View -->
+            <section id="market" class="view-section">
+                <header class="section-header">
+                    <h1>Market Data</h1>
+                    <div class="search-bar">
+                        <input type="text" placeholder="Search symbol or company..." id="market-search">
+                    </div>
+                </header>
+
+                <div class="card glass-panel table-container mt-3">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Company</th>
+                                <th>Price</th>
+                                <th>Change</th>
+                                <th>Volume</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="market-table-body">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Portfolio View -->
+            <section id="portfolio" class="view-section">
+                <header class="section-header">
+                    <h1>Your Portfolio</h1>
+                </header>
+                <div class="card glass-panel mt-3">
+                    <p style="color: var(--text-secondary); text-align:center; padding: 2rem;">Loading holdings...</p>
+                </div>
+            </section>
+
+            <!-- Orders View -->
+            <section id="orders" class="view-section">
+                <header class="section-header">
+                    <h1>Recent Orders</h1>
+                </header>
+                <div class="card glass-panel mt-3">
+                    <p style="color: var(--text-secondary); text-align:center; padding: 2rem;">No recent orders</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Trade Modal (Hidden by default) -->
+    <div id="trade-modal" class="modal-overlay">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2 id="trade-modal-title">Trade AAPL</h2>
+                <button class="close-btn" id="close-trade-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="trade-info">
+                    <span class="label">Current Price:</span>
+                    <span class="value" id="trade-modal-price">$150.00</span>
+                </div>
+                
+                <div class="trade-form">
+                    <div class="form-group">
+                        <label>Action</label>
+                        <select id="trade-action" class="styled-select">
+                            <option value="BUY">BUY</option>
+                            <option value="SELL">SELL</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" id="trade-quantity" min="1" value="1" class="styled-input">
+                    </div>
+
+                    <div class="trade-summary mt-3">
+                        <span class="label">Estimated Total:</span>
+                        <span class="value highlight" id="trade-estimated-total">$150.00</span>
+                    </div>
+
+                    <button class="btn-primary btn-block mt-4" id="submit-trade-btn">Submit Order</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

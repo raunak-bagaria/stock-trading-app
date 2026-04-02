@@ -7,11 +7,12 @@ import jakarta.persistence.*;
 @Table(name = "user_profiles")
 public class UserProfile {
 
-    // @Id
-    // @GeneratedValue(strategy = GenerationType.IDENTITY)
-    // private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     private String profileId;
+    @Column(name = "user_id", insertable = false, updatable = false)
     private String userId;
     private String fullName;
     private String address;
@@ -26,8 +27,8 @@ public class UserProfile {
     public UserProfile() {}
 
     // Getters and Setters
-    // public Long getId() { return id; }
-    // public void setId(Long id) { this.id = id; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
     public String getProfileId() { return profileId; }
     public void setProfileId(String profileId) { this.profileId = profileId; }

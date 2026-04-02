@@ -12,6 +12,7 @@ public class Order {
     private String orderId;              // unique identifier per order
 
     private String userId;               // ID of the user placing the order
+    @Column(name = "stock_symbol", insertable = false, updatable = false)
     private String stockSymbol;
     private String orderType;            // buy or sell?
     private Integer quantity;
