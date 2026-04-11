@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trade Terminal | Pro</title>
+    <title>TradePro | Indian Stock Trading</title>
+    <meta name="description" content="TradePro - Indian Stock Trading & Analysis Platform. Trade NSE/BSE stocks, manage portfolios, and track market indices.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -11,14 +12,69 @@
 </head>
 <body class="dark-theme">
 
-    <div class="app-container">
+    <!-- Auth Screen -->
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-container glass-panel">
+            <div class="auth-logo">
+                <span class="logo-icon">▲</span>
+                <h1>TradePro</h1>
+                <p>Indian Stock Trading & Analysis</p>
+            </div>
+
+            <div id="login-form" class="auth-form">
+                <h2>Sign In</h2>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" class="styled-input" placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" class="styled-input" placeholder="••••••••">
+                </div>
+                <button class="btn-primary btn-block" id="login-btn">Sign In</button>
+                <p class="auth-switch">Don't have an account? <a href="#" id="show-register">Sign Up</a></p>
+            </div>
+
+            <div id="register-form" class="auth-form" style="display:none;">
+                <h2>Create Account</h2>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" class="styled-input" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="reg-email" class="styled-input" placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" id="reg-phone" class="styled-input" placeholder="+91 9876543210">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" class="styled-input" placeholder="••••••••">
+                </div>
+                <button class="btn-primary btn-block" id="register-btn">Create Account</button>
+                <p class="auth-switch">Already have an account? <a href="#" id="show-login">Sign In</a></p>
+            </div>
+
+            <div id="auth-error" class="error-msg" style="display:none;"></div>
+
+            <!-- Guest browse button -->
+            <div class="guest-link">
+                <a href="#" id="guest-browse">Browse as Guest →</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app-container" class="app-container" style="display:none;">
         <!-- Sidebar Navigation -->
         <aside class="sidebar glass-panel">
             <div class="logo">
                 <span class="logo-icon">▲</span>
                 <h2>TradePro</h2>
             </div>
-            
+
             <nav class="nav-menu">
                 <button class="nav-item active" data-view="dashboard">
                     <span class="icon">⊞</span> Dashboard
@@ -32,46 +88,49 @@
                 <button class="nav-item" data-view="orders">
                     <span class="icon">⏱</span> Orders
                 </button>
+                <button class="nav-item" data-view="watchlist">
+                    <span class="icon">⭐</span> Watchlist
+                </button>
+                <button class="nav-item" data-view="settings">
+                    <span class="icon">⚙</span> Settings
+                </button>
             </nav>
 
-            <div class="user-profile">
-                <div class="avatar">JS</div>
+            <div class="user-profile" id="sidebar-user-profile">
+                <div class="avatar" id="user-avatar">U</div>
                 <div class="user-info">
-                    <h4>John Smith</h4>
-                    <p>Standard Investor</p>
+                    <h4 id="user-name">User</h4>
+                    <p>Investor</p>
                 </div>
+                <button class="btn-logout" id="logout-btn" title="Logout">↗</button>
             </div>
         </aside>
 
         <!-- Main Content Area -->
         <main class="main-content">
-            
+
             <!-- Dashboard View -->
             <section id="dashboard" class="view-section active">
                 <header class="section-header">
                     <h1>Dashboard Overview</h1>
-                    <div class="date-display" id="current-date">Wed, Apr 01, 2026</div>
+                    <div class="date-display" id="current-date"></div>
                 </header>
 
                 <div class="dashboard-cards">
                     <div class="card glass-panel highlight-card">
                         <h3>Total Portfolio Value</h3>
-                        <div class="value positive" id="portfolio-total">$128,450.00</div>
-                        <div class="subtitle">+ $1,240.50 Today (1.2%)</div>
+                        <div class="value positive" id="portfolio-total">₹0.00</div>
+                        <div class="subtitle" id="portfolio-returns">-</div>
                     </div>
-                    
                     <div class="card glass-panel">
-                        <h3>Available Cash</h3>
-                        <div class="value">$45,000.00</div>
-                        <button class="btn-primary btn-small mt-2" onclick="alert('Deposit flow simulated');">Deposit Funds</button>
+                        <h3>Invested Value</h3>
+                        <div class="value" id="invested-value">₹0.00</div>
                     </div>
                 </div>
 
                 <div class="market-overview mt-4">
                     <h2>Market Movers</h2>
-                    <div class="market-grid" id="market-movers-grid">
-                        <!-- Populated via JS -->
-                    </div>
+                    <div class="market-grid" id="market-movers-grid"></div>
                 </div>
             </section>
 
@@ -80,7 +139,7 @@
                 <header class="section-header">
                     <h1>Market Data</h1>
                     <div class="search-bar">
-                        <input type="text" placeholder="Search symbol or company..." id="market-search">
+                        <input type="text" placeholder="Search stock symbol or company..." id="market-search">
                     </div>
                 </header>
 
@@ -90,15 +149,13 @@
                             <tr>
                                 <th>Symbol</th>
                                 <th>Company</th>
-                                <th>Price</th>
+                                <th>Price (₹)</th>
                                 <th>Change</th>
                                 <th>Volume</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
-                        <tbody id="market-table-body">
-                            <!-- Populated via JS -->
-                        </tbody>
+                        <tbody id="market-table-body"></tbody>
                     </table>
                 </div>
             </section>
@@ -108,7 +165,7 @@
                 <header class="section-header">
                     <h1>Your Portfolio</h1>
                 </header>
-                <div class="card glass-panel mt-3">
+                <div id="portfolio-content" class="card glass-panel mt-3">
                     <p style="color: var(--text-secondary); text-align:center; padding: 2rem;">Loading holdings...</p>
                 </div>
             </section>
@@ -118,27 +175,68 @@
                 <header class="section-header">
                     <h1>Recent Orders</h1>
                 </header>
-                <div class="card glass-panel mt-3">
+                <div id="orders-content" class="card glass-panel mt-3">
                     <p style="color: var(--text-secondary); text-align:center; padding: 2rem;">No recent orders</p>
+                </div>
+            </section>
+
+            <!-- Watchlist View -->
+            <section id="watchlist" class="view-section">
+                <header class="section-header">
+                    <h1>Watchlists</h1>
+                    <button class="btn-primary btn-small" id="create-watchlist-btn">+ New Watchlist</button>
+                </header>
+                <div id="watchlist-content" class="mt-3">
+                    <p class="card glass-panel" style="color: var(--text-secondary); text-align:center; padding: 2rem;">No watchlists yet</p>
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="settings" class="view-section">
+                <header class="section-header">
+                    <h1>App Settings</h1>
+                </header>
+                <div class="card glass-panel mt-3 settings-form">
+                    <div class="form-group">
+                        <label>Theme</label>
+                        <select id="settings-theme" class="styled-select">
+                            <option value="dark">Dark</option>
+                            <option value="light">Light</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Currency</label>
+                        <select id="settings-currency" class="styled-select">
+                            <option value="INR">INR (₹)</option>
+                            <option value="USD">USD ($)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Notifications</label>
+                        <label class="toggle">
+                            <input type="checkbox" id="settings-notifications" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <button class="btn-primary mt-3" id="save-settings-btn">Save Settings</button>
                 </div>
             </section>
 
         </main>
     </div>
 
-    <!-- Trade Modal (Hidden by default) -->
+    <!-- Trade Modal -->
     <div id="trade-modal" class="modal-overlay">
         <div class="modal-content glass-panel">
             <div class="modal-header">
-                <h2 id="trade-modal-title">Trade AAPL</h2>
+                <h2 id="trade-modal-title">Trade</h2>
                 <button class="close-btn" id="close-trade-modal">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="trade-info">
                     <span class="label">Current Price:</span>
-                    <span class="value" id="trade-modal-price">$150.00</span>
+                    <span class="value" id="trade-modal-price">₹0.00</span>
                 </div>
-                
                 <div class="trade-form">
                     <div class="form-group">
                         <label>Action</label>
@@ -147,17 +245,14 @@
                             <option value="SELL">SELL</option>
                         </select>
                     </div>
-                    
                     <div class="form-group">
                         <label>Quantity</label>
                         <input type="number" id="trade-quantity" min="1" value="1" class="styled-input">
                     </div>
-
                     <div class="trade-summary mt-3">
                         <span class="label">Estimated Total:</span>
-                        <span class="value highlight" id="trade-estimated-total">$150.00</span>
+                        <span class="value highlight" id="trade-estimated-total">₹0.00</span>
                     </div>
-
                     <button class="btn-primary btn-block mt-4" id="submit-trade-btn">Submit Order</button>
                 </div>
             </div>
