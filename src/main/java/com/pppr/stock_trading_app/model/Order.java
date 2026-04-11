@@ -2,47 +2,57 @@ package com.pppr.stock_trading_app.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "orders")
 public class Order {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String orderId;              // unique identifier per order
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    private String userId;               // ID of the user placing the order
-    @Column(name = "stock_symbol", insertable = false, updatable = false)
-    private String stockSymbol;
-    private String orderType;            // buy or sell?
+    @Column(name = "order_id", unique = true)
+    private String orderId;
+
+    @Column(name = "order_type")
+    private String orderType; // BUY or SELL
+
     private Integer quantity;
-    private Double priceAtOrder;
-    private String status;               // e.g., PENDING, COMPLETED, CANCELLED
-    private LocalDateTime orderTime;
 
-    // internally db only stores join column attribute not full object
-    @ManyToOne      // from this entity to other entity therefore many to one
-    @JoinColumn(name = "investor_id")
+    private Double price;
+
+    private String status; // PENDING, COMPLETED, CANCELLED
+
+    @Column(name = "timestamp")
+    private LocalDateTime timestamp;
+
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    @JsonIgnore
     private Investor investor;
 
-    // since we're unclear on storing this in the db, beware of this annotation and it's handling
     @ManyToOne
-    @JoinColumn(name = "stock_symbol")
+    @JoinColumn(name = "stock_id")
     private Stock stock;
 
-    public Order() {}
+    public Order() {
+        this.orderId = UUID.randomUUID().toString();
+        this.timestamp = LocalDateTime.now();
+    }
 
-    public Boolean placeOrder() {
-        if (this.quantity <= 0 || this.priceAtOrder < 0) {
+    // --- Methods from class diagram ---
+    public boolean placeOrder() {
+        if (this.quantity == null || this.quantity <= 0 || this.price == null || this.price < 0) {
             return false;
         }
         this.status = "PENDING";
-        this.orderTime = LocalDateTime.now();
+        this.timestamp = LocalDateTime.now();
         return true;
     }
 
-    public Boolean cancelOrder() {
-        // rule - cancel only if placed and not completed in the first place
+    public boolean cancelOrder() {
         if ("PENDING".equalsIgnoreCase(this.status)) {
             this.status = "CANCELLED";
             return true;
@@ -50,28 +60,25 @@ public class Order {
         return false;
     }
 
-    public Boolean modifyOrder(int newQuantity, double newPrice) {
+    public boolean modifyOrder(int newQuantity, double newPrice) {
         if ("PENDING".equalsIgnoreCase(this.status)) {
             this.quantity = newQuantity;
-            this.priceAtOrder = newPrice;
+            this.price = newPrice;
             return true;
         }
         return false;
     }
 
     public String getOrderStatus() {
-        return getStatus();
+        return this.status;
     }
 
     // Getters and Setters
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
     public String getOrderId() { return orderId; }
     public void setOrderId(String orderId) { this.orderId = orderId; }
-
-    public String getUserId() { return userId; }
-    public void setUserId(String userId) { this.userId = userId; }
-
-    public String getStockSymbol() { return stockSymbol; }
-    public void setStockSymbol(String stockSymbol) { this.stockSymbol = stockSymbol; }
 
     public String getOrderType() { return orderType; }
     public void setOrderType(String orderType) { this.orderType = orderType; }
@@ -79,14 +86,14 @@ public class Order {
     public Integer getQuantity() { return quantity; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
 
-    public Double getPriceAtOrder() { return priceAtOrder; }
-    public void setPriceAtOrder(Double priceAtOrder) { this.priceAtOrder = priceAtOrder; }
+    public Double getPrice() { return price; }
+    public void setPrice(Double price) { this.price = price; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public LocalDateTime getOrderTime() { return orderTime; }
-    public void setOrderTime(LocalDateTime orderTime) { this.orderTime = orderTime; }
+    public LocalDateTime getTimestamp() { return timestamp; }
+    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
 
     public Investor getInvestor() { return investor; }
     public void setInvestor(Investor investor) { this.investor = investor; }

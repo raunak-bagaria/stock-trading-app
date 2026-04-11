@@ -1,12 +1,12 @@
 package com.pppr.stock_trading_app.model;
 
-// import jakarta.persistence.*;
-
-
+/**
+ * DTO (not a JPA entity) — populated from Indian Stock Market API response.
+ */
 public class Fundamentals {
 
-    private String fundamentalId;
-
+    private String fundamentalsId;
+    private String stockId;
     private double peRatio;
     private double eps;
     private double marketCap;
@@ -14,13 +14,19 @@ public class Fundamentals {
     private double dividendYield;
     private double roe;
 
-    private Stock stock;
-
     public Fundamentals() {}
 
+    // Method from class diagram
+    public Fundamentals getFundamentalsData() {
+        return this;
+    }
+
     // Getters and Setters
-    public String getFundamentalId() { return fundamentalId; }
-    public void setFundamentalId(String fundamentalId) { this.fundamentalId = fundamentalId; }
+    public String getFundamentalsId() { return fundamentalsId; }
+    public void setFundamentalsId(String fundamentalsId) { this.fundamentalsId = fundamentalsId; }
+
+    public String getStockId() { return stockId; }
+    public void setStockId(String stockId) { this.stockId = stockId; }
 
     public double getPeRatio() { return peRatio; }
     public void setPeRatio(double peRatio) { this.peRatio = peRatio; }
@@ -39,7 +45,4 @@ public class Fundamentals {
 
     public double getRoe() { return roe; }
     public void setRoe(double roe) { this.roe = roe; }
-
-    public Stock getStock() { return stock; }
-    public void setStock(Stock stock) { this.stock = stock; }
 }

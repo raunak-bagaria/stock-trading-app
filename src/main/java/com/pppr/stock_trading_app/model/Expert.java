@@ -5,13 +5,14 @@ import java.util.List;
 
 @Entity
 @Table(name = "experts")
+@DiscriminatorValue("EXPERT")
 public class Expert extends User {
 
-    private String industryFocus; // e.g., "Technology", "Energy"
-    //private Double accuracyScore; // How often their ratings are correct
-    private String credentials;   // e.g., "CFA", "MBA Finance"
+    @Column(name = "industry_focus")
+    private String industryFocus;
 
-    // One expert can give many stock ratings
+    private String credentials;
+
     @OneToMany(mappedBy = "analyst", cascade = CascadeType.ALL)
     private List<ExpertRating> ratingsProvided;
 
@@ -19,12 +20,14 @@ public class Expert extends User {
         super();
     }
 
+    // Method from class diagram
+    public int jobStock() {
+        return ratingsProvided != null ? ratingsProvided.size() : 0;
+    }
+
     // Getters and Setters
     public String getIndustryFocus() { return industryFocus; }
     public void setIndustryFocus(String industryFocus) { this.industryFocus = industryFocus; }
-
-    //public Double getAccuracyScore() { return accuracyScore; }
-    //public void setAccuracyScore(Double accuracyScore) { this.accuracyScore = accuracyScore; }
 
     public String getCredentials() { return credentials; }
     public void setCredentials(String credentials) { this.credentials = credentials; }
