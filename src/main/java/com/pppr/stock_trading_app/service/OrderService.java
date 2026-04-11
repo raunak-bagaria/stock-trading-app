@@ -1,0 +1,124 @@
+package com.pppr.stock_trading_app.service;
+
+import com.pppr.stock_trading_app.model.*;
+import com.pppr.stock_trading_app.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Single Responsibility: handles all order-related business logic.
+ * Creator GRASP: OrderService creates Order instances.
+ */
+@Service
+public class OrderService {
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private StockRepository stockRepository;
+
+    @Autowired
+    private InvestorRepository investorRepository;
+
+    @Autowired
+    private HoldingRepository holdingRepository;
+
+    @Autowired
+    private PortfolioRepository portfolioRepository;
+
+    /**
+     * Place a new order (Creator GRASP — this service creates Order instances).
+     */
+    public Order placeOrder(String userId, String symbol, String orderType, int quantity) {
+        Investor investor = investorRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Investor not found"));
+
+        Stock stock = stockRepository.findBySymbol(symbol)
+                .orElseThrow(() -> new RuntimeException("Stock not found: " + symbol));
+
+        // Creator: OrderService creates Order
+        Order order = new Order();
+        order.setInvestor(investor);
+        order.setStock(stock);
+        order.setOrderType(orderType.toUpperCase());
+        order.setQuantity(quantity);
+        order.setPrice(stock.getCurrentPrice());
+        order.setStatus("COMPLETED"); // simulated immediate execution
+        order.setTimestamp(LocalDateTime.now());
+
+        Order savedOrder = orderRepository.save(order);
+
+        // Update holdings
+        updateHoldings(investor, stock, orderType.toUpperCase(), quantity, stock.getCurrentPrice());
+
+        return savedOrder;
+    }
+
+    public Optional<Order> getOrder(String orderId) {
+        return orderRepository.findByOrderId(orderId);
+    }
+
+    public List<Order> getOrdersByUser(String userId) {
+        return orderRepository.findByInvestor_UserId(userId);
+    }
+
+    public boolean cancelOrder(String orderId) {
+        Optional<Order> optOrder = orderRepository.findByOrderId(orderId);
+        if (optOrder.isPresent()) {
+            Order order = optOrder.get();
+            boolean cancelled = order.cancelOrder();
+            if (cancelled) {
+                orderRepository.save(order);
+            }
+            return cancelled;
+        }
+        return false;
+    }
+
+    /**
+     * Update portfolio holdings after a trade.
+     */
+    private void updateHoldings(Investor investor, Stock stock, String orderType, int quantity, double price) {
+        Portfolio portfolio = portfolioRepository.findByInvestor_Id(investor.getId())
+                .orElse(null);
+        if (portfolio == null) return;
+
+        Optional<Holding> optHolding = holdingRepository.findByPortfolio_IdAndStock_Id(portfolio.getId(), stock.getId());
+
+        if ("BUY".equals(orderType)) {
+            Holding holding;
+            if (optHolding.isPresent()) {
+                holding = optHolding.get();
+                int newQty = holding.getQuantity() + quantity;
+                double newAvg = ((holding.getAvgBuyPrice() * holding.getQuantity()) + (price * quantity)) / newQty;
+                holding.setQuantity(newQty);
+                holding.setAvgBuyPrice(newAvg);
+            } else {
+                holding = new Holding();
+                holding.setPortfolio(portfolio);
+                holding.setStock(stock);
+                holding.setQuantity(quantity);
+                holding.setAvgBuyPrice(price);
+            }
+            holdingRepository.save(holding);
+
+            portfolio.setInvestedValue(portfolio.getInvestedValue() + (price * quantity));
+        } else if ("SELL".equals(orderType) && optHolding.isPresent()) {
+            Holding holding = optHolding.get();
+            int newQty = holding.getQuantity() - quantity;
+            if (newQty <= 0) {
+                holdingRepository.delete(holding);
+            } else {
+                holding.setQuantity(newQty);
+                holdingRepository.save(holding);
+            }
+        }
+
+        portfolioRepository.save(portfolio);
+    }
+}
