@@ -106,6 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (targetView === 'portfolio') fetchPortfolio();
             if (targetView === 'orders') fetchOrders();
             if (targetView === 'watchlist') fetchWatchlists();
+            if (targetView === 'recommendations') fetchRecommendations();
             if (targetView === 'settings') fetchSettings();
         });
     });
@@ -181,6 +182,47 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchWatchlists();
     });
 
+    // --- Add to Watchlist ---
+    window.addToWatchlist = async (symbol) => {
+        if (!authToken) { alert('Please sign in to modify watchlists'); return; }
+        try {
+            const res = await fetch('/api/watchlists', { headers: { 'Authorization': authToken } });
+            const wls = await res.json();
+            if(!wls || wls.length === 0) { 
+                alert('You do not have any watchlists yet! Please create one in the Watchlist tab first.'); 
+                return; 
+            }
+            
+            let promptText = "Enter Watchlist number to add to:\n";
+            wls.forEach((w, i) => promptText += `${i+1}: ${w.name}\n`);
+            
+            const input = prompt('Enter number (1-' + wls.length + '):\n\n' + promptText);
+            if (!input) return;
+            
+            const idx = parseInt(input) - 1;
+            if (idx >= 0 && idx < wls.length) {
+                const wlId = wls[idx].watchlistId;
+                const addRes = await fetch(`/api/watchlists/${wlId}/stocks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': authToken },
+                    body: JSON.stringify({ symbol })
+                });
+                
+                if (addRes.ok) {
+                    alert(`${symbol} added to ${wls[idx].name}!`);
+                } else {
+                    const err = await addRes.json();
+                    alert(err.error || 'Failed to add to watchlist');
+                }
+            } else {
+                alert('Invalid selection');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Connection failed while adding to watchlist');
+        }
+    };
+
     // --- Save Settings ---
     document.getElementById('save-settings-btn').addEventListener('click', async () => {
         if (!authToken) return;
@@ -240,14 +282,18 @@ function renderMarketTable(stocks) {
         const pct = stock.previousClose ? (change / stock.previousClose) * 100 : 0;
         const isPos = change >= 0;
         const sign = isPos ? '+' : '';
+        const categoryLabel = stock.category ? `<span style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-top:2px;">${stock.category.name}</span>` : '';
         const row = document.createElement('tr');
         row.innerHTML = `
             <td><strong>${stock.symbol}</strong></td>
-            <td><span class="stock-company">${stock.name || ''}</span></td>
+            <td><span class="stock-company">${stock.name || ''}</span>${categoryLabel}</td>
             <td>${formatINR(stock.currentPrice)}</td>
             <td class="${isPos ? 'positive' : 'negative'}">${sign}${formatINR(change)} (${sign}${pct.toFixed(2)}%)</td>
             <td>${((stock.volume || 0) / 100000).toFixed(1)}L</td>
-            <td><button class="btn-primary btn-small" onclick="openTradeModal('${stock.symbol}', ${stock.currentPrice})">Trade</button></td>
+            <td>
+                <button class="btn-primary btn-small" onclick="openTradeModal('${stock.symbol}', ${stock.currentPrice})">Trade</button>
+                <button class="btn-primary btn-small mt-2" style="background:transparent;border:1px solid var(--glass-border);color:var(--warning)" onclick="addToWatchlist('${stock.symbol}')" title="Add to Watchlist">⭐</button>
+            </td>
         `;
         tbody.appendChild(row);
     });
@@ -261,13 +307,14 @@ function renderDashboardMarketMovers(stocks) {
         const pct = stock.previousClose ? (change / stock.previousClose) * 100 : 0;
         const isPos = change >= 0;
         const sign = isPos ? '+' : '';
+        const categoryLabel = stock.category ? `<span style="font-size: 0.75rem; color: var(--text-secondary); margin-left:5px;">&bull; ${stock.category.name}</span>` : '';
         const card = document.createElement('div');
         card.className = 'card glass-panel market-item';
         card.onclick = () => document.querySelector('[data-view="market"]').click();
         card.innerHTML = `
             <div>
                 <div class="stock-symbol">${stock.symbol}</div>
-                <div class="stock-company">${stock.name || ''}</div>
+                <div class="stock-company">${stock.name || ''}${categoryLabel}</div>
             </div>
             <div>
                 <div class="stock-price">${formatINR(stock.currentPrice)}</div>
@@ -370,6 +417,60 @@ async function fetchWatchlists() {
         });
         cont.innerHTML = html;
     } catch (e) { console.warn(e); }
+}
+
+async function fetchRecommendations() {
+    const cont = document.getElementById('recommendations-content');
+    cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">Loading AI recommendations...</p>';
+    
+    try {
+        const headers = authToken ? { 'Authorization': authToken } : {};
+        const res = await fetch('/api/stocks/recommendations', { headers });
+        if (!res.ok) {
+            cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--negative)">Failed to load recommendations</p>';
+            return;
+        }
+        const recs = await res.json();
+        
+        if (recs.length === 0) {
+            cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">No recommendations available</p>';
+            return;
+        }
+        
+        let html = '';
+        recs.forEach(rec => {
+            const actionClass = rec.action.toLowerCase();
+            const confidencePct = rec.confidenceScore.toFixed(0);
+            const isPersonalized = rec.isPersonalized ? '✨' : '';
+            
+            let rationaleHtml = '<ul>';
+            rec.rationale.forEach(r => { rationaleHtml += `<li>${r}</li>`; });
+            rationaleHtml += '</ul>';
+            
+            html += `
+            <div class="card glass-panel recommendation-card ${actionClass}">
+                ${isPersonalized ? '<div class="personalization-badge" title="Personalized for you">✨</div>' : ''}
+                <div class="rec-header">
+                    <div>
+                        <h3 style="display:inline-block; margin:0; margin-right: 8px;">${rec.symbol}</h3>
+                        ${rec.category ? `<span class="watchlist-chip" style="font-size:0.75rem;">${rec.category}</span>` : ''}
+                    </div>
+                    <div class="rec-action ${actionClass}">${rec.action}</div>
+                </div>
+                <div class="rec-score">Confidence Match: <strong>${confidencePct}%</strong></div>
+                <div class="rec-rationale">
+                    ${rationaleHtml}
+                </div>
+                <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', 0)">Trade Now</button>
+            </div>
+            `;
+        });
+        
+        cont.innerHTML = html;
+    } catch (e) {
+        console.warn(e);
+        cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--negative)">Connection error</p>';
+    }
 }
 
 async function fetchSettings() {

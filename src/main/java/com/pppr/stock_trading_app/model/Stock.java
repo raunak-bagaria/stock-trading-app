@@ -32,9 +32,19 @@ public class Stock {
     @Column(name = "market_cap")
     private Double marketCap;
 
+    @Column(name = "pe_ratio")
+    private Double peRatio;
+
+    private Double eps;
+
+    @Column(name = "book_value")
+    private Double bookValue;
+
+    @Column(name = "dividend_yield")
+    private Double dividendYield;
+
     @ManyToOne
     @JoinColumn(name = "category_id")
-    @JsonIgnore
     private Category category;
 
     // Transient fields populated from StockDataAPIService (not persisted)
@@ -84,6 +94,18 @@ public class Stock {
 
     public Double getMarketCap() { return marketCap; }
     public void setMarketCap(Double marketCap) { this.marketCap = marketCap; }
+
+    public Double getPeRatio() { return peRatio; }
+    public void setPeRatio(Double peRatio) { this.peRatio = peRatio; }
+
+    public Double getEps() { return eps; }
+    public void setEps(Double eps) { this.eps = eps; }
+
+    public Double getBookValue() { return bookValue; }
+    public void setBookValue(Double bookValue) { this.bookValue = bookValue; }
+
+    public Double getDividendYield() { return dividendYield; }
+    public void setDividendYield(Double dividendYield) { this.dividendYield = dividendYield; }
 
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }

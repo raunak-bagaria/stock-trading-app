@@ -106,8 +106,6 @@ public class OrderService {
                 holding.setAvgBuyPrice(price);
             }
             holdingRepository.save(holding);
-
-            portfolio.setInvestedValue(portfolio.getInvestedValue() + (price * quantity));
         } else if ("SELL".equals(orderType) && optHolding.isPresent()) {
             Holding holding = optHolding.get();
             int newQty = holding.getQuantity() - quantity;

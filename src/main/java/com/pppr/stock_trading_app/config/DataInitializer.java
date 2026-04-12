@@ -1,111 +1,199 @@
 package com.pppr.stock_trading_app.config;
 
-import com.pppr.stock_trading_app.model.Stock;
-import com.pppr.stock_trading_app.model.Category;
-import com.pppr.stock_trading_app.repository.StockRepository;
-import com.pppr.stock_trading_app.repository.CategoryRepository;
+import com.pppr.stock_trading_app.model.*;
+import com.pppr.stock_trading_app.repository.*;
+import com.pppr.stock_trading_app.service.StockDataAPIService;
+import com.pppr.stock_trading_app.service.StockService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.Arrays;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 @Configuration
 public class DataInitializer {
 
     @Bean
-    public CommandLineRunner loadData(StockRepository stockRepository, CategoryRepository categoryRepository) {
+    public CommandLineRunner loadData(
+            StockRepository stockRepository,
+            CategoryRepository categoryRepository,
+            StockDataAPIService stockDataAPIService,
+            StockService stockService,
+            OrderRepository orderRepository,
+            HoldingRepository holdingRepository,
+            ExpertRatingRepository expertRatingRepository) {
         return args -> {
-            // Seed categories if empty
-            if (categoryRepository.count() == 0) {
-                Category tech = new Category();
-                tech.setName("Technology");
-                tech.setDescription("IT, Software, and Technology companies");
-                tech.setType("Sector");
 
-                Category energy = new Category();
-                energy.setName("Energy");
-                energy.setDescription("Oil, Gas, and Energy companies");
-                energy.setType("Sector");
+            // Lean 30 Portfolio: 10 sectors, 3 stocks each
+            Map<String, List<String>> sectorMap = new LinkedHashMap<>();
+            sectorMap.put("Technology", Arrays.asList("AAPL", "MSFT", "NVDA"));
+            sectorMap.put("Semiconductors", Arrays.asList("AMD", "INTC", "AVGO"));
+            sectorMap.put("Financials", Arrays.asList("JPM", "BAC", "V"));
+            sectorMap.put("Healthcare", Arrays.asList("JNJ", "UNH", "PFE"));
+            sectorMap.put("Retail", Arrays.asList("AMZN", "WMT", "COST"));
+            sectorMap.put("Energy", Arrays.asList("XOM", "CVX", "COP"));
+            sectorMap.put("Automotive", Arrays.asList("TSLA", "TM", "F"));
+            sectorMap.put("Communications", Arrays.asList("DIS", "NFLX", "T"));
+            sectorMap.put("Software", Arrays.asList("ADBE", "CRM", "ORCL"));
+            sectorMap.put("Industrials", Arrays.asList("CAT", "BA", "GE"));
 
-                Category finance = new Category();
-                finance.setName("Financial Services");
-                finance.setDescription("Banks, Insurance, and Financial companies");
-                finance.setType("Sector");
-
-                Category consumer = new Category();
-                consumer.setName("Consumer Defensive");
-                consumer.setDescription("FMCG and Consumer goods companies");
-                consumer.setType("Sector");
-
-                categoryRepository.saveAll(Arrays.asList(tech, energy, finance, consumer));
-                System.out.println("✅ Categories seeded!");
+            // Seed categories if missing
+            List<Category> newCategories = new ArrayList<>();
+            for (String sectorName : sectorMap.keySet()) {
+                if (categoryRepository.findByName(sectorName).isEmpty()) {
+                    Category c = new Category();
+                    c.setName(sectorName);
+                    c.setDescription(sectorName + " Sector Companies");
+                    c.setType("Sector");
+                    newCategories.add(c);
+                }
+            }
+            if (!newCategories.isEmpty()) {
+                categoryRepository.saveAll(newCategories);
+                System.out.println("✅ " + newCategories.size() + " New Categories seeded!");
             }
 
-            // Seed Indian stocks if empty
-            if (stockRepository.count() == 0) {
-                Category tech = categoryRepository.findByName("Technology").orElse(null);
-                Category energy = categoryRepository.findByName("Energy").orElse(null);
-                Category finance = categoryRepository.findByName("Financial Services").orElse(null);
-                Category consumer = categoryRepository.findByName("Consumer Defensive").orElse(null);
+            // Seed or Enrich Global stocks
+            List<String> syncSymbols = new ArrayList<>();
+            List<Stock> existingStocks = stockRepository.findAll();
 
-                Stock tcs = new Stock();
-                tcs.setSymbol("TCS");
-                tcs.setName("Tata Consultancy Services Limited");
-                tcs.setCurrentPrice(3456.75);
-                tcs.setPreviousClose(3469.25);
-                tcs.setVolume(1234567L);
-                tcs.setMarketCap(12678945000000.0);
-                tcs.setCategory(tech);
+            // Clean up old Indian stocks to ensure a fresh Global experience
+            Set<String> allGlobalSymbols = new HashSet<>();
+            sectorMap.values().forEach(allGlobalSymbols::addAll);
 
-                Stock infy = new Stock();
-                infy.setSymbol("INFY");
-                infy.setName("Infosys Limited");
-                infy.setCurrentPrice(1567.80);
-                infy.setPreviousClose(1558.90);
-                infy.setVolume(34567890L);
-                infy.setMarketCap(6543210000000.0);
-                infy.setCategory(tech);
+            List<Stock> obsoleteStocks = existingStocks.stream()
+                    .filter(s -> !allGlobalSymbols.contains(s.getSymbol()))
+                    .collect(Collectors.toList());
+            if (!obsoleteStocks.isEmpty()) {
+                System.out.println(
+                        "🧹 Found " + obsoleteStocks.size() + " old Indian stocks. Cleaning up dependencies...");
 
-                Stock reliance = new Stock();
-                reliance.setSymbol("RELIANCE");
-                reliance.setName("Reliance Industries Limited");
-                reliance.setCurrentPrice(2456.75);
-                reliance.setPreviousClose(2444.45);
-                reliance.setVolume(8234567L);
-                reliance.setMarketCap(16645678900000.0);
-                reliance.setCategory(energy);
+                Set<Long> obsoleteIds = obsoleteStocks.stream().map(Stock::getId).collect(Collectors.toSet());
 
-                Stock hdfc = new Stock();
-                hdfc.setSymbol("HDFCBANK");
-                hdfc.setName("HDFC Bank Limited");
-                hdfc.setCurrentPrice(1645.75);
-                hdfc.setPreviousClose(1651.00);
-                hdfc.setVolume(5678901L);
-                hdfc.setMarketCap(12456789000000.0);
-                hdfc.setCategory(finance);
+                // Cascading Wipe: Orders
+                List<Order> relatedOrders = orderRepository.findAll().stream()
+                        .filter(o -> o.getStock() != null && obsoleteIds.contains(o.getStock().getId()))
+                        .collect(Collectors.toList());
+                if (!relatedOrders.isEmpty()) {
+                    System.out.println("   - Removing " + relatedOrders.size() + " related Orders...");
+                    orderRepository.deleteAll(relatedOrders);
+                }
 
-                Stock itc = new Stock();
-                itc.setSymbol("ITC");
-                itc.setName("ITC Limited");
-                itc.setCurrentPrice(445.50);
-                itc.setPreviousClose(443.20);
-                itc.setVolume(52345670L);
-                itc.setMarketCap(5567894500000.0);
-                itc.setCategory(consumer);
+                // Cascading Wipe: Holdings
+                List<Holding> relatedHoldings = holdingRepository.findAll().stream()
+                        .filter(h -> h.getStock() != null && obsoleteIds.contains(h.getStock().getId()))
+                        .collect(Collectors.toList());
+                if (!relatedHoldings.isEmpty()) {
+                    System.out.println("   - Removing " + relatedHoldings.size() + " related Holdings...");
+                    holdingRepository.deleteAll(relatedHoldings);
+                }
 
-                Stock nvda = new Stock();
-                nvda.setSymbol("WIPRO");
-                nvda.setName("Wipro Limited");
-                nvda.setCurrentPrice(485.30);
-                nvda.setPreviousClose(480.15);
-                nvda.setVolume(12340000L);
-                nvda.setMarketCap(2650000000000.0);
-                nvda.setCategory(tech);
+                // Cascading Wipe: ExpertRatings
+                List<ExpertRating> relatedRatings = expertRatingRepository.findAll().stream()
+                        .filter(r -> r.getStock() != null && obsoleteIds.contains(r.getStock().getId()))
+                        .collect(Collectors.toList());
+                if (!relatedRatings.isEmpty()) {
+                    System.out.println("   - Removing " + relatedRatings.size() + " related ExpertRatings...");
+                    expertRatingRepository.deleteAll(relatedRatings);
+                }
 
-                stockRepository.saveAll(Arrays.asList(tcs, infy, reliance, hdfc, itc, nvda));
-                System.out.println("✅ Indian Stock Market Data seeded into Supabase!");
+                System.out.println("🧹 Finally removing old Indian stocks for Global Pivot...");
+                stockRepository.deleteAll(obsoleteStocks);
+                existingStocks.removeAll(obsoleteStocks);
             }
+
+            // Phase 3: Lean-30 Dynamic Seeding & One-Time Enrichment
+            System.out.println("🚀 [Discovery] Analyzing 30-stock portfolio for missing fundamentals...");
+
+            for (Map.Entry<String, List<String>> entry : sectorMap.entrySet()) {
+                Category cat = categoryRepository.findByName(entry.getKey()).orElse(null);
+
+                for (String symbol : entry.getValue()) {
+                    Stock stock = stockRepository.findBySymbol(symbol).orElse(new Stock());
+                    stock.setSymbol(symbol);
+                    stock.setCategory(cat);
+
+                    // ON-DEMAND DISCOVERY: Only fetch Overview if fundamentals are missing
+                    if (stock.getPeRatio() == null || stock.getPeRatio() == 0.0) {
+                        System.out.println("🔍 [Discovery] Fetching one-time Fundamentals for " + symbol + "...");
+                        Map<String, Object> overview = stockDataAPIService.fetchOverview(symbol);
+
+                        if (overview != null && "success".equals(overview.get("status"))) {
+                            String apiName = (String) overview.get("Name");
+                            if (apiName != null && !apiName.trim().isEmpty()) {
+                                stock.setName(apiName);
+                            }
+                            
+                            double mktCap = toDouble(overview.get("MarketCapitalization"));
+                            if (mktCap != 0 && !Double.isNaN(mktCap)) stock.setMarketCap(mktCap);
+                            
+                            double pe = toDouble(overview.get("PERatio"));
+                            if (pe != 0 && !Double.isNaN(pe)) stock.setPeRatio(pe);
+                            
+                            double eps = toDouble(overview.get("EPS"));
+                            if (eps != 0 && !Double.isNaN(eps)) stock.setEps(eps);
+                            
+                            double bv = toDouble(overview.get("BookValue"));
+                            if (bv != 0 && !Double.isNaN(bv)) stock.setBookValue(bv);
+                            
+                            double dy = toDouble(overview.get("DividendYield"));
+                            if (dy != 0 && !Double.isNaN(dy)) stock.setDividendYield(dy);
+                            
+                            System.out.println("   ✅ Stored Fundamentals for " + symbol);
+                        } else {
+                            // Fallback name if API fails/blocked
+                            if (stock.getName() == null)
+                                stock.setName(symbol + " Corp");
+                        }
+
+                        stockRepository.save(stock);
+
+                        // API COOLDOWN: 15.0 seconds MANDATORY to respect free limit
+                        System.out.println("⏳ Cooling down API (15.0s)...");
+                        Thread.sleep(15000);
+                    } else {
+                        stockRepository.save(stock); // Refresh category linkage
+                    }
+                }
+            }
+
+            System.out.println("🏁 [Discovery] 30-stock baseline sync complete.");
+            
+            // NOW and ONLY NOW start the background heartbeat for fast-moving price updates
+            stockService.startHeartbeat();
         };
+    }
+
+    private void applyBaseline(Stock stock, String symbol, String sector) {
+        // Method removed as requested for dynamic data approach
+    }
+
+    private double toDouble(Object val) {
+        if (val == null)
+            return 0.0;
+        if (val instanceof Number)
+            return ((Number) val).doubleValue();
+        try {
+            return Double.parseDouble(val.toString());
+        } catch (Exception e) {
+            return 0.0;
+        }
+    }
+
+    private long toLong(Object val) {
+        if (val == null)
+            return 0L;
+        if (val instanceof Number)
+            return ((Number) val).longValue();
+        try {
+            return Long.parseLong(val.toString());
+        } catch (Exception e) {
+            return 0L;
+        }
     }
 }
