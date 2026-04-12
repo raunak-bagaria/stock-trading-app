@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
+import com.pppr.stock_trading_app.model.StockRecommendation;
+import com.pppr.stock_trading_app.service.RecommendationEngineService;
 
 @RestController
 @RequestMapping("/api/stocks")
@@ -16,6 +19,12 @@ public class StockController {
 
     @Autowired
     private StockService stockService;
+
+    @Autowired
+    private RecommendationEngineService recommendationEngineService;
+
+    @Autowired
+    private com.pppr.stock_trading_app.service.AuthenticationService authService;
 
     @GetMapping
     public List<Stock> getAllStocks() {
@@ -66,13 +75,38 @@ public class StockController {
     }
 
     /**
-     * Stock recommendations — STUB (left empty per requirements).
+     * Stock recommendations - Returns recommendations for seeded stocks
      */
     @GetMapping("/recommendations")
-    public ResponseEntity<?> getRecommendations() {
-        return ResponseEntity.ok(Map.of(
-            "message", "Stock recommendations feature coming soon",
-            "recommendations", List.of()
-        ));
+    public ResponseEntity<?> getRecommendations(@RequestHeader(value = "Authorization", required = false) String token) {
+        String userId = token != null ? authService.validateToken(token) : null;
+        List<Stock> stocks = stockService.getAllStocksWithLiveDetails();
+        List<StockRecommendation> recommendations = new ArrayList<>();
+        
+        for (Stock stock : stocks) {
+            StockRecommendation rec = recommendationEngineService.getRecommendation(stock, userId);
+            if (rec != null) {
+                recommendations.add(rec);
+            }
+        }
+        
+        return ResponseEntity.ok(recommendations);
+    }
+
+    /**
+     * Get recommendation for a specific stock
+     */
+    @GetMapping("/{symbol}/recommendation")
+    public ResponseEntity<?> getSingleRecommendation(
+            @PathVariable String symbol, 
+            @RequestHeader(value = "Authorization", required = false) String token) {
+        
+        String userId = token != null ? authService.validateToken(token) : null;
+        Stock stock = stockService.getStockDetailsFromAPI(symbol);
+        StockRecommendation rec = recommendationEngineService.getRecommendation(stock, userId);
+        if (rec == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Could not generate recommendation for " + symbol));
+        }
+        return ResponseEntity.ok(rec);
     }
 }

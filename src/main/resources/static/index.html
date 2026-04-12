@@ -91,6 +91,9 @@
                 <button class="nav-item" data-view="watchlist">
                     <span class="icon">⭐</span> Watchlist
                 </button>
+                <button class="nav-item" data-view="recommendations">
+                    <span class="icon">💡</span> Recommend
+                </button>
                 <button class="nav-item" data-view="settings">
                     <span class="icon">⚙</span> Settings
                 </button>
@@ -188,6 +191,17 @@
                 </header>
                 <div id="watchlist-content" class="mt-3">
                     <p class="card glass-panel" style="color: var(--text-secondary); text-align:center; padding: 2rem;">No watchlists yet</p>
+                </div>
+            </section>
+
+            <!-- Recommendations View -->
+            <section id="recommendations" class="view-section">
+                <header class="section-header">
+                    <h1>AI Suggestions</h1>
+                    <p style="color: var(--text-secondary);">Personalized stock picks based on algorithm and your profile</p>
+                </header>
+                <div id="recommendations-content" class="mt-3 recommendations-grid">
+                    <p class="card glass-panel" style="color: var(--text-secondary); text-align:center; padding: 2rem;">Loading recommendations...</p>
                 </div>
             </section>
 

@@ -32,6 +32,7 @@ public class Category {
     }
 
     // --- Methods from class diagram ---
+    @JsonIgnore
     public List<Stock> getStocksByCategory() {
         return this.stocks;
     }
