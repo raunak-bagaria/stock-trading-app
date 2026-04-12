@@ -211,6 +211,12 @@ public class RecommendationEngineService {
         else if (score >= 20) action = "SELL";
         else action = "STRONG SELL";
 
-        return new StockRecommendation(symbol, category, action, Math.min(100, Math.max(0, score)), rationale, personalized);
+        StockRecommendation rec = new StockRecommendation(symbol, category, action, Math.min(100, Math.max(0, score)), rationale, personalized);
+        // Carry the live price from the DB-loaded Stock so the frontend trade modal
+        // gets the real price instead of 0. No extra API call needed — stock is already loaded.
+        if (stock.getCurrentPrice() != null && stock.getCurrentPrice() > 0) {
+            rec.setCurrentPrice(stock.getCurrentPrice());
+        }
+        return rec;
     }
 }

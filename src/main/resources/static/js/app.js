@@ -457,11 +457,11 @@ async function fetchRecommendations() {
                     </div>
                     <div class="rec-action ${actionClass}">${rec.action}</div>
                 </div>
-                <div class="rec-score">Confidence Match: <strong>${confidencePct}%</strong></div>
+                <div class="rec-score">Confidence Match: <strong>${confidencePct}%</strong>${rec.currentPrice > 0 ? ` &nbsp;|&nbsp; Price: <strong>${formatINR(rec.currentPrice)}</strong>` : ''}</div>
                 <div class="rec-rationale">
                     ${rationaleHtml}
                 </div>
-                <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', 0)">Trade Now</button>
+                <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', ${rec.currentPrice || 0})">Trade Now</button>
             </div>
             `;
         });

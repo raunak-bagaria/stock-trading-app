@@ -47,38 +47,131 @@ public class StockService {
         return stockRepository.findAll();
     }
 
+    private boolean isBlank(Double val) {
+        return val == null || val == 0.0 || Double.isNaN(val);
+    }
+
+    /**
+     * Returns true if the stock is missing any fast-moving price/volume values
+     * (i.e., currentPrice, previousClose, or volume are null, 0, or NaN).
+     */
+    private boolean isMissingPriceData(Stock stock) {
+        return isBlank(stock.getCurrentPrice())
+            || isBlank(stock.getPreviousClose())
+            || (stock.getVolume() == null || stock.getVolume() == 0L);
+    }
+
+    /**
+     * Background price updater — called by DataInitializer AFTER it has
+     * already completed the one-time fundamentals fill pass (OVERVIEW).
+     *
+     * Step 1 — Price Fill:
+     *   Any stock still missing currentPrice / previousClose / volume gets a
+     *   GLOBAL_QUOTE call before the round-robin begins.
+     *
+     * Step 2 — Perpetual Circular Heartbeat:
+     *   Infinite round-robin over all stocks issuing GLOBAL_QUOTE calls to
+     *   keep prices and volumes fresh. Stock list is refreshed each full lap
+     *   so newly added stocks are automatically included.
+     *
+     * NOTE: Fundamentals (peRatio, eps, marketCap, etc.) are intentionally
+     * NOT re-fetched here — DataInitializer owns that one-time pass.
+     */
     @Async
     public void startHeartbeat() {
-        System.out.println("🚀 [Heartbeat] Started perpetual price cycle...");
-        while (true) {
-            List<Stock> stocks = stockRepository.findAll();
-            for (Stock stock : stocks) {
+        System.out.println("🚀 [Heartbeat] Started (fundamentals already filled by DataInitializer).");
+
+        // ── PHASE 2: price fill pass, then perpetual circular heartbeat ──
+        System.out.println("🔄 [Phase 2] Starting price fill pass before circular heartbeat...");
+
+        // 2a — Price Fill: prioritize stocks with missing/placeholder price data
+        try {
+            List<Stock> allStocks = stockRepository.findAll();
+            int priceFilled = 0;
+            for (Stock stock : allStocks) {
+                if (!isMissingPriceData(stock)) {
+                    System.out.println("⏭️  [Phase 2 Fill] Price data already present for " + stock.getSymbol() + ", skipping.");
+                    continue;
+                }
+                System.out.println("🔍 [Phase 2 Fill] Fetching live price for " + stock.getSymbol() + "…");
                 try {
                     Map<String, Object> data = stockDataAPIService.fetchQuote(stock.getSymbol());
                     if (data != null && "success".equals(data.get("status"))) {
-                        double price = toDouble(data.get("last_price"));
+                        double price     = toDouble(data.get("last_price"));
                         double prevClose = toDouble(data.get("previous_close"));
-                        long vol = toLong(data.get("volume"));
-                        
-                        if (price > 0 && !Double.isNaN(price)) stock.setCurrentPrice(price);
-                        if (prevClose > 0 && !Double.isNaN(prevClose)) stock.setPreviousClose(prevClose);
-                        if (vol > 0) stock.setVolume(vol);
-                        
-                        stockRepository.save(stock); // Refresh Price/Vol
-                        System.out.println("✅ [Heartbeat] Live Price Update: " + stock.getSymbol() + " -> $" + stock.getCurrentPrice());
-                    }
+                        long   vol       = toLong(data.get("volume"));
 
-                    // SAFETY DELAY: 15.0 seconds MANDATORY (even if failed/blocked)
-                    Thread.sleep(15000); 
+                        if (price     > 0 && !Double.isNaN(price))     stock.setCurrentPrice(price);
+                        if (prevClose > 0 && !Double.isNaN(prevClose)) stock.setPreviousClose(prevClose);
+                        if (vol       > 0)                              stock.setVolume(vol);
+
+                        stockRepository.save(stock);
+                        System.out.println("✅ [Phase 2 Fill] Price saved for " + stock.getSymbol()
+                            + " | price=$" + stock.getCurrentPrice()
+                            + " vol=" + stock.getVolume());
+                        priceFilled++;
+                    } else {
+                        System.err.println("⚠️  [Phase 2 Fill] No quote data for " + stock.getSymbol() + " (rate limit or empty).");
+                    }
+                    Thread.sleep(15000);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     return;
                 } catch (Exception e) {
-                    System.err.println("❌ Heartbeat skip for " + stock.getSymbol() + ": " + e.getMessage());
-                    try { Thread.sleep(15000); } catch (Exception ignored) {} // Still sleep on unexpected error
+                    System.err.println("❌ [Phase 2 Fill] Error for " + stock.getSymbol() + ": " + e.getMessage());
+                    try { Thread.sleep(15000); } catch (Exception ignored) {}
                 }
             }
-            System.out.println("🏁 [Heartbeat] Cycle complete. Restarting...");
+            System.out.println("🏁 [Phase 2 Fill] Price fill complete. Filled " + priceFilled + " stock(s). Entering circular heartbeat…");
+        } catch (Exception e) {
+            System.err.println("❌ [Phase 2 Fill] Unexpected error: " + e.getMessage());
+        }
+
+        // 2b — Perpetual circular heartbeat (round-robin over all stocks)
+        System.out.println("🔄 [Phase 2 Heartbeat] Starting perpetual circular price heartbeat...");
+        List<Stock> stocks = stockRepository.findAll();
+        int idx = 0;
+        while (true) {
+            if (stocks.isEmpty()) {
+                try { Thread.sleep(15000); } catch (Exception ignored) {}
+                stocks = stockRepository.findAll();
+                continue;
+            }
+            Stock stock = stocks.get(idx);
+            idx = (idx + 1) % stocks.size(); // advance circular pointer
+            try {
+                Map<String, Object> data = stockDataAPIService.fetchQuote(stock.getSymbol());
+                if (data != null && "success".equals(data.get("status"))) {
+                    double price     = toDouble(data.get("last_price"));
+                    double prevClose = toDouble(data.get("previous_close"));
+                    long   vol       = toLong(data.get("volume"));
+
+                    if (price     > 0 && !Double.isNaN(price))     stock.setCurrentPrice(price);
+                    if (prevClose > 0 && !Double.isNaN(prevClose)) stock.setPreviousClose(prevClose);
+                    if (vol       > 0)                              stock.setVolume(vol);
+
+                    stockRepository.save(stock);
+                    System.out.println("✅ [Phase 2 Heartbeat] " + stock.getSymbol()
+                        + " -> $" + stock.getCurrentPrice()
+                        + " (slot " + idx + "/" + stocks.size() + ")");
+                } else {
+                    System.err.println("⚠️  [Phase 2 Heartbeat] No quote for " + stock.getSymbol() + " (rate limit or empty).");
+                }
+
+                // Full lap complete — refresh stock list to pick up any new DB additions
+                if (idx == 0) {
+                    System.out.println("🏁 [Phase 2 Heartbeat] Full circular pass complete. Restarting round-robin...");
+                    stocks = stockRepository.findAll();
+                }
+
+                Thread.sleep(15000);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Exception e) {
+                System.err.println("❌ [Phase 2 Heartbeat] Skip for " + stock.getSymbol() + ": " + e.getMessage());
+                try { Thread.sleep(15000); } catch (Exception ignored) {}
+            }
         }
     }
 

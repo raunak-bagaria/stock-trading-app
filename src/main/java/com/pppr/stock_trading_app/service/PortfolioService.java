@@ -42,45 +42,8 @@ public class PortfolioService {
         double totalValue = 0.0;
         double investedValue = 0.0;
 
-        // Fetch live API data for current holdings
-        if (!holdings.isEmpty()) {
-            List<String> symbols = holdings.stream()
-                .map(h -> h.getStock() != null ? h.getStock().getSymbol() : null)
-                .filter(java.util.Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-
-            if (!symbols.isEmpty()) {
-                Map<String, Object> apiResponse = stockDataAPIService.fetchMultipleStocks(symbols);
-                if ("success".equals(apiResponse.get("status"))) {
-                    List<Map<String, Object>> dataArray = (List<Map<String, Object>>) apiResponse.get("data");
-                    if (dataArray != null) {
-                        for (Map<String, Object> stockData : dataArray) {
-                            String symbol = (String) stockData.get("symbol");
-                            Object priceObj = stockData.get("last_price");
-                            
-                            if (symbol != null && priceObj != null) {
-                                try {
-                                    Double lastPrice = Double.parseDouble(priceObj.toString());
-                                    // Sync back to DB for other parts of the app
-                                    stockRepository.findBySymbol(symbol).ifPresent(s -> {
-                                        s.setCurrentPrice(lastPrice);
-                                        stockRepository.save(s);
-                                        // Update local holding models for this request
-                                        holdings.forEach(h -> {
-                                            if (h.getStock() != null && symbol.equals(h.getStock().getSymbol())) {
-                                                h.getStock().setCurrentPrice(lastPrice);
-                                            }
-                                        });
-                                    });
-                                } catch (Exception e) { /* Ignore parse error */ }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
+        // Use current_price from DB (kept fresh by the background heartbeat).
+        // investedValue uses avg_buy_price — the permanent cost basis locked in at trade time.
         for (Holding h : holdings) {
             Stock stock = h.getStock();
             if (h.getAvgBuyPrice() != null && h.getQuantity() != null) {
@@ -99,4 +62,5 @@ public class PortfolioService {
         portfolioRepository.save(portfolio);
         return portfolio;
     }
+
 }

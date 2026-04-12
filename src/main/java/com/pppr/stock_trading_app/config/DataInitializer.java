@@ -118,8 +118,15 @@ public class DataInitializer {
                     stock.setSymbol(symbol);
                     stock.setCategory(cat);
 
-                    // ON-DEMAND DISCOVERY: Only fetch Overview if fundamentals are missing
-                    if (stock.getPeRatio() == null || stock.getPeRatio() == 0.0) {
+                    // Guard: only fetch OVERVIEW if fundamentals were NEVER populated.
+                    // Use marketCap as the reliable "ever-fetched" indicator — it is
+                    // always a large positive number for any listed company, unlike
+                    // peRatio/eps which can legitimately be zero (e.g. loss-making stocks).
+                    boolean fundamentalsNeverFetched = stock.getMarketCap() == null
+                            || stock.getMarketCap() == 0.0
+                            || Double.isNaN(stock.getMarketCap());
+
+                    if (fundamentalsNeverFetched) {
                         System.out.println("🔍 [Discovery] Fetching one-time Fundamentals for " + symbol + "...");
                         Map<String, Object> overview = stockDataAPIService.fetchOverview(symbol);
 
