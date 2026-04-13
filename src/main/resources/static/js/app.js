@@ -1,9 +1,14 @@
-// app.js - Frontend Logic for TradePro Indian Stock Trading App
+// app.js - Frontend Logic for TradePro Stock Trading App
 
 let authToken = localStorage.getItem('authToken');
 let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+let activeCurrency = localStorage.getItem('activeCurrency') || 'USD';
+let usdToInrRate = 94; // fallback rate, replaced on load by live API
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+
+    // Fetch live USD→INR exchange rate first so formatINR is accurate
+    await fetchExchangeRate();
 
     // Set Current Date
     const dateOptions = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
@@ -124,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentTradeSymbol = symbol;
         currentTradePrice = parseFloat(price);
         document.getElementById('trade-modal-title').textContent = `Trade ${symbol}`;
-        document.getElementById('trade-modal-price').textContent = `₹${currentTradePrice.toFixed(2)}`;
+        document.getElementById('trade-modal-price').textContent = `$${currentTradePrice.toFixed(2)}`;
         qtyInput.value = 1;
         updateTradeEstimate();
         modal.classList.add('active');
@@ -135,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateTradeEstimate() {
         const qty = parseInt(qtyInput.value) || 0;
-        document.getElementById('trade-estimated-total').textContent = `₹${(qty * currentTradePrice).toFixed(2)}`;
+        document.getElementById('trade-estimated-total').textContent = `$${(qty * currentTradePrice).toFixed(2)}`;
     }
 
     submitBtn.addEventListener('click', async () => {
@@ -188,17 +193,17 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const res = await fetch('/api/watchlists', { headers: { 'Authorization': authToken } });
             const wls = await res.json();
-            if(!wls || wls.length === 0) { 
-                alert('You do not have any watchlists yet! Please create one in the Watchlist tab first.'); 
-                return; 
+            if (!wls || wls.length === 0) {
+                alert('You do not have any watchlists yet! Please create one in the Watchlist tab first.');
+                return;
             }
-            
+
             let promptText = "Enter Watchlist number to add to:\n";
-            wls.forEach((w, i) => promptText += `${i+1}: ${w.name}\n`);
-            
+            wls.forEach((w, i) => promptText += `${i + 1}: ${w.name}\n`);
+
             const input = prompt('Enter number (1-' + wls.length + '):\n\n' + promptText);
             if (!input) return;
-            
+
             const idx = parseInt(input) - 1;
             if (idx >= 0 && idx < wls.length) {
                 const wlId = wls[idx].watchlistId;
@@ -207,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: { 'Content-Type': 'application/json', 'Authorization': authToken },
                     body: JSON.stringify({ symbol })
                 });
-                
+
                 if (addRes.ok) {
                     alert(`${symbol} added to ${wls[idx].name}!`);
                 } else {
@@ -234,6 +239,10 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: { 'Content-Type': 'application/json', 'Authorization': authToken },
             body: JSON.stringify({ theme, currency, notifications })
         });
+        // Apply new currency immediately across all panels
+        activeCurrency = currency;
+        localStorage.setItem('activeCurrency', currency);
+        refreshAllPanels();
         alert('Settings saved!');
     });
 });
@@ -263,7 +272,38 @@ function showAuthError(msg) {
     setTimeout(() => el.style.display = 'none', 3000);
 }
 
-const formatINR = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
+function formatINR(val) {
+    if (activeCurrency === 'INR') {
+        const inrVal = val * usdToInrRate;
+        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(inrVal);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+}
+
+async function fetchExchangeRate() {
+    try {
+        const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=INR');
+        const data = await res.json();
+        if (data && data.rates && data.rates.INR) {
+            usdToInrRate = data.rates.INR;
+            console.log(`Exchange rate loaded: 1 USD = ${usdToInrRate} INR`);
+        }
+    } catch (e) {
+        console.warn('Could not fetch exchange rate, using fallback of 84:', e);
+    }
+}
+
+function refreshAllPanels() {
+    fetchMarketData();
+    fetchDashboard();
+    // Re-render whichever secondary panels are already loaded
+    if (authToken) {
+        fetchPortfolio();
+        fetchOrders();
+        fetchWatchlists();
+        fetchRecommendations();
+    }
+}
 
 async function fetchMarketData() {
     try {
@@ -422,7 +462,7 @@ async function fetchWatchlists() {
 async function fetchRecommendations() {
     const cont = document.getElementById('recommendations-content');
     cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">Loading AI recommendations...</p>';
-    
+
     try {
         const headers = authToken ? { 'Authorization': authToken } : {};
         const res = await fetch('/api/stocks/recommendations', { headers });
@@ -431,22 +471,22 @@ async function fetchRecommendations() {
             return;
         }
         const recs = await res.json();
-        
+
         if (recs.length === 0) {
             cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">No recommendations available</p>';
             return;
         }
-        
+
         let html = '';
         recs.forEach(rec => {
             const actionClass = rec.action.toLowerCase();
             const confidencePct = rec.confidenceScore.toFixed(0);
             const isPersonalized = rec.isPersonalized ? '✨' : '';
-            
+
             let rationaleHtml = '<ul>';
             rec.rationale.forEach(r => { rationaleHtml += `<li>${r}</li>`; });
             rationaleHtml += '</ul>';
-            
+
             html += `
             <div class="card glass-panel recommendation-card ${actionClass}">
                 ${isPersonalized ? '<div class="personalization-badge" title="Personalized for you">✨</div>' : ''}
@@ -465,7 +505,7 @@ async function fetchRecommendations() {
             </div>
             `;
         });
-        
+
         cont.innerHTML = html;
     } catch (e) {
         console.warn(e);
@@ -479,8 +519,15 @@ async function fetchSettings() {
         const res = await fetch('/api/settings', { headers: { 'Authorization': authToken } });
         if (!res.ok) return;
         const s = await res.json();
+        const savedCurrency = s.currency || 'USD';
         document.getElementById('settings-theme').value = s.theme || 'dark';
-        document.getElementById('settings-currency').value = s.currency || 'INR';
+        document.getElementById('settings-currency').value = savedCurrency;
         document.getElementById('settings-notifications').checked = s.notifications !== false;
+        // Sync currency formatter with saved preference
+        if (savedCurrency !== activeCurrency) {
+            activeCurrency = savedCurrency;
+            localStorage.setItem('activeCurrency', savedCurrency);
+            refreshAllPanels();
+        }
     } catch (e) { console.warn(e); }
 }
