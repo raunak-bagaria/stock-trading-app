@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+
 import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public class StockController {
 
     @Autowired
     private com.pppr.stock_trading_app.repository.ExpertRatingRepository expertRatingRepository;
+
 
     @GetMapping
     public List<Stock> getAllStocks() {
@@ -81,18 +83,19 @@ public class StockController {
      * Stock recommendations - Returns recommendations for seeded stocks
      */
     @GetMapping("/recommendations")
-    public ResponseEntity<?> getRecommendations(@RequestHeader(value = "Authorization", required = false) String token) {
+    public ResponseEntity<?> getRecommendations(
+            @RequestHeader(value = "Authorization", required = false) String token) {
         String userId = token != null ? authService.validateToken(token) : null;
         List<Stock> stocks = stockService.getAllStocksWithLiveDetails();
         List<StockRecommendation> recommendations = new ArrayList<>();
-        
+
         for (Stock stock : stocks) {
             StockRecommendation rec = recommendationEngineService.getRecommendation(stock, userId);
             if (rec != null) {
                 recommendations.add(rec);
             }
         }
-        
+
         return ResponseEntity.ok(recommendations);
     }
 
@@ -101,9 +104,9 @@ public class StockController {
      */
     @GetMapping("/{symbol}/recommendation")
     public ResponseEntity<?> getSingleRecommendation(
-            @PathVariable String symbol, 
+            @PathVariable String symbol,
             @RequestHeader(value = "Authorization", required = false) String token) {
-        
+
         String userId = token != null ? authService.validateToken(token) : null;
         Stock stock = stockService.getStockDetailsFromAPI(symbol);
         StockRecommendation rec = recommendationEngineService.getRecommendation(stock, userId);
@@ -112,8 +115,10 @@ public class StockController {
         }
         return ResponseEntity.ok(rec);
     }
+
     /**
-     * Get detailed stock info including fundamentals, exchange data, and expert ratings.
+     * Get detailed stock info including fundamentals, exchange data, and expert
+     * ratings.
      */
     @GetMapping("/{symbol}/details")
     public ResponseEntity<?> getStockDetails(@PathVariable String symbol) {
@@ -121,14 +126,15 @@ public class StockController {
         if (stock == null || stock.getId() == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Could not fetch details for " + symbol));
         }
-        
-        java.util.List<com.pppr.stock_trading_app.model.ExpertRating> ratings = 
-            expertRatingRepository.findByStock_Id(stock.getId());
-            
+
+        java.util.List<com.pppr.stock_trading_app.model.ExpertRating> ratings = expertRatingRepository
+                .findByStock_Id(stock.getId());
+
         Map<String, Object> response = new java.util.HashMap<>();
         response.put("stock", stock);
         response.put("expertRatings", ratings != null ? ratings : new java.util.ArrayList<>());
-        
+
         return ResponseEntity.ok(response);
     }
 }
+

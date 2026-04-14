@@ -7,6 +7,8 @@ import com.pppr.stock_trading_app.service.StockService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
+
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -17,6 +19,10 @@ import java.util.stream.Collectors;
 
 @Configuration
 public class DataInitializer {
+
+    @Value("${app.seed.overview.cooldown-ms:15000}")
+    private long seedCooldownMs;
+
 
     @Bean
     public CommandLineRunner loadData(
@@ -29,18 +35,20 @@ public class DataInitializer {
             ExpertRatingRepository expertRatingRepository) {
         return args -> {
 
-            // Lean 30 Portfolio: 10 sectors, 3 stocks each
+            // Lean Portfolio: US & Indian Nifty-50 Representative Stocks
             Map<String, List<String>> sectorMap = new LinkedHashMap<>();
-            sectorMap.put("Technology", Arrays.asList("AAPL", "MSFT", "NVDA"));
+            sectorMap.put("Technology", Arrays.asList("AAPL", "MSFT", "NVDA", "TCS.NS", "INFY.NS", "HCLTECH.NS", "WIPRO.NS"));
             sectorMap.put("Semiconductors", Arrays.asList("AMD", "INTC", "AVGO"));
-            sectorMap.put("Financials", Arrays.asList("JPM", "BAC", "V"));
-            sectorMap.put("Healthcare", Arrays.asList("JNJ", "UNH", "PFE"));
-            sectorMap.put("Retail", Arrays.asList("AMZN", "WMT", "COST"));
-            sectorMap.put("Energy", Arrays.asList("XOM", "CVX", "COP"));
-            sectorMap.put("Automotive", Arrays.asList("TSLA", "TM", "F"));
-            sectorMap.put("Communications", Arrays.asList("DIS", "NFLX", "T"));
+            sectorMap.put("Financials", Arrays.asList("JPM", "BAC", "V", "HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "KOTAKBANK.NS", "AXISBANK.NS"));
+            sectorMap.put("Healthcare", Arrays.asList("JNJ", "UNH", "PFE", "SUNPHARMA.NS", "DRREDDY.NS", "CIPLA.NS"));
+            sectorMap.put("Retail", Arrays.asList("AMZN", "WMT", "COST", "TITAN.NS", "ASIANPAINT.NS"));
+            sectorMap.put("Energy", Arrays.asList("XOM", "CVX", "COP", "RELIANCE.NS", "ONGC.NS", "NTPC.NS"));
+            sectorMap.put("Automotive", Arrays.asList("TSLA", "TM", "F", "TATAMOTORS.NS", "MARUTI.NS", "M&M.NS"));
+            sectorMap.put("Communications", Arrays.asList("DIS", "NFLX", "T", "BHARTIARTL.NS"));
             sectorMap.put("Software", Arrays.asList("ADBE", "CRM", "ORCL"));
-            sectorMap.put("Industrials", Arrays.asList("CAT", "BA", "GE"));
+            sectorMap.put("Industrials", Arrays.asList("CAT", "BA", "GE", "LT.NS", "ULTRACEMCO.NS"));
+            sectorMap.put("Consumer Goods", Arrays.asList("HINDUNILVR.NS", "ITC.NS", "NESTLEIND.NS", "BRITANNIA.NS"));
+
 
             // Seed categories if missing
             List<Category> newCategories = new ArrayList<>();
@@ -160,9 +168,12 @@ public class DataInitializer {
 
                         stockRepository.save(stock);
 
-                        // API COOLDOWN: 15.0 seconds MANDATORY to respect free limit
-                        System.out.println("⏳ Cooling down API (15.0s)...");
-                        Thread.sleep(15000);
+                        // API COOLDOWN: Respected via application.properties (e.g. 15s for AlphaVantage, 0.5s for yf-sidecar)
+                        if (seedCooldownMs > 0) {
+                            System.out.println("⏳ Cooling down API (" + (seedCooldownMs / 1000.0) + "s)...");
+                            Thread.sleep(seedCooldownMs);
+                        }
+
                     } else {
                         stockRepository.save(stock); // Refresh category linkage
                     }
