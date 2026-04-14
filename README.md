@@ -24,9 +24,9 @@ cp .env.example .env
 ```
 Edit the `.env` file and replace the placeholders with your actual Supabase PostgreSQL connection details:
 ```properties
-DB_URL=jdbc:postgresql://<POOLER-HOST>:5432/postgres?sslmode=require
-DB_USERNAME=postgres.<YOUR-PROJECT-REF>
-DB_PASSWORD=<YOUR-DB-PASSWORD>
+spring.datasource.url=
+spring.datasource.username=
+spring.datasource.password=
 ```
 
 ### 2. Build the Project
@@ -35,19 +35,44 @@ Use the included Maven wrapper to install dependencies and compile the project:
 ./mvnw clean install
 ```
 
-### 3. Run the Application
+### 3. Start yfinance Sidecar (Primary Market Data Source)
+```bash
+cd yfinance-sidecar
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app:app --host 0.0.0.0 --port 8001
+```
+
+Sidecar health check:
+```bash
+curl http://localhost:8001/health
+```
+
+### 4. Run the Application
 Start the Spring Boot server:
 ```bash
 ./mvnw spring-boot:run
 ```
 
-*(Note: Data seeding happens automatically on the first run. The `DataInitializer` will automatically populate the database with default Sector categories and 6 Indian blue-chip stocks if the tables are empty).*
+*(Note: Data seeding happens automatically on first run.)*
 
-### 4. Access the Application
+### 5. Access the Application
 Open your web browser and navigate to:
 ```
 http://localhost:8080
 ```
+
+### Provider Configuration
+The app now uses provider abstraction with fallback:
+
+```properties
+app.marketdata.provider=yfinance
+app.marketdata.fallback=alphavantage
+app.yfinance.base-url=http://localhost:8001
+```
+
+If the sidecar is temporarily unavailable, the service automatically falls back to AlphaVantage.
 
 ---
 

@@ -1,5 +1,7 @@
 package com.pppr.stock_trading_app.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 /**
  * DTO (not a JPA entity) — populated from Indian Stock Market API response.
  */
@@ -15,6 +17,7 @@ public class ExchangeData {
     public ExchangeData() {}
 
     // Method from class diagram
+    @JsonIgnore
     public ExchangeData getExchangeInfo() {
         return this;
     }

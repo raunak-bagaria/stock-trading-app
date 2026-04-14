@@ -26,6 +26,9 @@ public class StockController {
     @Autowired
     private com.pppr.stock_trading_app.service.AuthenticationService authService;
 
+    @Autowired
+    private com.pppr.stock_trading_app.repository.ExpertRatingRepository expertRatingRepository;
+
     @GetMapping
     public List<Stock> getAllStocks() {
         return stockService.getAllStocks();
@@ -108,5 +111,24 @@ public class StockController {
             return ResponseEntity.badRequest().body(Map.of("error", "Could not generate recommendation for " + symbol));
         }
         return ResponseEntity.ok(rec);
+    }
+    /**
+     * Get detailed stock info including fundamentals, exchange data, and expert ratings.
+     */
+    @GetMapping("/{symbol}/details")
+    public ResponseEntity<?> getStockDetails(@PathVariable String symbol) {
+        Stock stock = stockService.getStockDetailsFromAPI(symbol);
+        if (stock == null || stock.getId() == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Could not fetch details for " + symbol));
+        }
+        
+        java.util.List<com.pppr.stock_trading_app.model.ExpertRating> ratings = 
+            expertRatingRepository.findByStock_Id(stock.getId());
+            
+        Map<String, Object> response = new java.util.HashMap<>();
+        response.put("stock", stock);
+        response.put("expertRatings", ratings != null ? ratings : new java.util.ArrayList<>());
+        
+        return ResponseEntity.ok(response);
     }
 }
