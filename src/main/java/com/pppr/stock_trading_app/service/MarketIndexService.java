@@ -14,7 +14,8 @@ import java.util.Optional;
 /**
  * Service handling Global Market Indices.
  * Implements Creator GRASP Principle by instantiating MarketIndex objects,
- * Single Responsibility Principle (exclusively handles Index mapping and caching),
+ * Single Responsibility Principle (exclusively handles Index mapping and
+ * caching),
  * and Singleton Pattern (managed as Spring @Service bean).
  */
 @Service
@@ -33,12 +34,11 @@ public class MarketIndexService {
             "NASDAQ", "QQQ",
             "Dow Jones", "DIA",
             "Nifty 50", "^NSEI",
-            "Sensex", "^BSESN"
-    );
+            "Sensex", "^BSESN");
 
     /**
      * Polls the API for the proxy ETFs representing global market indices
-     * and maps them internally as a real MarketIndex object. 
+     * and maps them internally as a real MarketIndex object.
      */
     public List<MarketIndex> getLiveIndices() {
         List<MarketIndex> currentIndices = new ArrayList<>();
@@ -64,7 +64,7 @@ public class MarketIndexService {
             if (quoteData != null && "success".equals(quoteData.get("status"))) {
                 double lastPrice = toDouble(quoteData.get("last_price"));
                 double prevClose = toDouble(quoteData.get("previous_close"));
-                
+
                 if (lastPrice > 0) {
                     marketIndex.setCurrentValue(lastPrice);
                     double change = lastPrice - prevClose;
@@ -72,11 +72,11 @@ public class MarketIndexService {
                     marketIndex.setChangePercentage((change / prevClose) * 100);
                     marketIndex.setTimestamp(LocalDateTime.now());
                 }
-                
+
                 // Cache it so if rate-limited on next request, we have the last known value
                 marketIndexRepository.save(marketIndex);
             }
-            
+
             // Only add if it's not a complete zero placeholder
             if (marketIndex.getCurrentValue() != null && marketIndex.getCurrentValue() > 0) {
                 currentIndices.add(marketIndex);
@@ -87,8 +87,14 @@ public class MarketIndexService {
     }
 
     private double toDouble(Object val) {
-        if (val == null) return 0.0;
-        if (val instanceof Number) return ((Number) val).doubleValue();
-        try { return Double.parseDouble(val.toString()); } catch (Exception e) { return 0.0; }
+        if (val == null)
+            return 0.0;
+        if (val instanceof Number)
+            return ((Number) val).doubleValue();
+        try {
+            return Double.parseDouble(val.toString());
+        } catch (Exception e) {
+            return 0.0;
+        }
     }
 }
