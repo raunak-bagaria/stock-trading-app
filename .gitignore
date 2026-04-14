@@ -35,3 +35,5 @@ coverage/
 *.trace.db
 
 specs/
+__pycache__/
+.venv/
