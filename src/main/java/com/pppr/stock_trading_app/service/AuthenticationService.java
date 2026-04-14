@@ -109,6 +109,9 @@ public class AuthenticationService {
         result.put("userId", user.getUserId());
         result.put("name", user.getName());
         result.put("email", user.getEmail());
+        if (user instanceof com.pppr.stock_trading_app.model.Expert) result.put("userType", "EXPERT");
+        else if (user instanceof com.pppr.stock_trading_app.model.Investor) result.put("userType", "INVESTOR");
+        else result.put("userType", "GUEST");
         return result;
     }
 

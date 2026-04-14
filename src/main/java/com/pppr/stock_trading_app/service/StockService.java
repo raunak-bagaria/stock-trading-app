@@ -2,16 +2,11 @@ package com.pppr.stock_trading_app.service;
 
 import com.pppr.stock_trading_app.model.Stock;
 import com.pppr.stock_trading_app.model.Category;
-import com.pppr.stock_trading_app.model.Fundamentals;
 import com.pppr.stock_trading_app.repository.StockRepository;
 import com.pppr.stock_trading_app.repository.CategoryRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 
 import java.util.List;
@@ -33,18 +28,19 @@ public class StockService {
     @Autowired
     private StockDataAPIService stockDataAPIService;
 
-    private final ExecutorService crawlerExecutor = Executors.newSingleThreadExecutor();
+    @Value("${app.marketdata.provider:yfinance}")
+    private String marketDataProvider;
+
+    @Value("${app.heartbeat.quote-interval-ms:-1}")
+    private long configuredQuoteIntervalMs;
 
     public List<Stock> getAllStocks() {
-        return stockRepository.findAll();
+        return stockRepository.findAllWithCategory();
     }
-
-    private List<Stock> cachedLiveStocks = null;
-    private long lastCacheTime = 0;
 
     @SuppressWarnings("unchecked")
     public List<Stock> getAllStocksWithLiveDetails() {
-        return stockRepository.findAll();
+        return stockRepository.findAllWithCategory();
     }
 
     private boolean isBlank(Double val) {
@@ -113,13 +109,13 @@ public class StockService {
                     } else {
                         System.err.println("⚠️  [Phase 2 Fill] No quote data for " + stock.getSymbol() + " (rate limit or empty).");
                     }
-                    Thread.sleep(15000);
+                    Thread.sleep(resolveQuoteIntervalMs());
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     return;
                 } catch (Exception e) {
                     System.err.println("❌ [Phase 2 Fill] Error for " + stock.getSymbol() + ": " + e.getMessage());
-                    try { Thread.sleep(15000); } catch (Exception ignored) {}
+                    try { Thread.sleep(resolveQuoteIntervalMs()); } catch (Exception ignored) {}
                 }
             }
             System.out.println("🏁 [Phase 2 Fill] Price fill complete. Filled " + priceFilled + " stock(s). Entering circular heartbeat…");
@@ -133,7 +129,7 @@ public class StockService {
         int idx = 0;
         while (true) {
             if (stocks.isEmpty()) {
-                try { Thread.sleep(15000); } catch (Exception ignored) {}
+                try { Thread.sleep(resolveQuoteIntervalMs()); } catch (Exception ignored) {}
                 stocks = stockRepository.findAll();
                 continue;
             }
@@ -164,15 +160,22 @@ public class StockService {
                     stocks = stockRepository.findAll();
                 }
 
-                Thread.sleep(15000);
+                Thread.sleep(resolveQuoteIntervalMs());
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (Exception e) {
                 System.err.println("❌ [Phase 2 Heartbeat] Skip for " + stock.getSymbol() + ": " + e.getMessage());
-                try { Thread.sleep(15000); } catch (Exception ignored) {}
+                try { Thread.sleep(resolveQuoteIntervalMs()); } catch (Exception ignored) {}
             }
         }
+    }
+
+    private long resolveQuoteIntervalMs() {
+        if (configuredQuoteIntervalMs >= 0) {
+            return configuredQuoteIntervalMs;
+        }
+        return "alphavantage".equalsIgnoreCase(marketDataProvider) ? 15000L : 1000L;
     }
 
     public Optional<Stock> getStockById(Long id) {
@@ -201,7 +204,7 @@ public class StockService {
     @SuppressWarnings("unchecked")
     public Stock getStockDetailsFromAPI(String symbol) {
         Map<String, Object> apiResponse = stockDataAPIService.fetchStockData(symbol);
-        if (!"success".equals(apiResponse.get("status"))) {
+        if (apiResponse == null || !"success".equals(apiResponse.get("status"))) {
             return null;
         }
 
