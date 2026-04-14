@@ -194,17 +194,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const res = await fetch('/api/watchlists', { headers: { 'Authorization': authToken } });
             const wls = await res.json();
-            if(!wls || wls.length === 0) { 
-                alert('You do not have any watchlists yet! Please create one in the Watchlist tab first.'); 
-                return; 
+            if (!wls || wls.length === 0) {
+                alert('You do not have any watchlists yet! Please create one in the Watchlist tab first.');
+                return;
             }
-            
+
             let promptText = "Enter Watchlist number to add to:\n";
-            wls.forEach((w, i) => promptText += `${i+1}: ${w.name}\n`);
-            
+            wls.forEach((w, i) => promptText += `${i + 1}: ${w.name}\n`);
+
             const input = prompt('Enter number (1-' + wls.length + '):\n\n' + promptText);
             if (!input) return;
-            
+
             const idx = parseInt(input) - 1;
             if (idx >= 0 && idx < wls.length) {
                 const wlId = wls[idx].watchlistId;
@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     headers: { 'Content-Type': 'application/json', 'Authorization': authToken },
                     body: JSON.stringify({ symbol })
                 });
-                
+
                 if (addRes.ok) {
                     alert(`${symbol} added to ${wls[idx].name}!`);
                 } else {
@@ -294,7 +294,7 @@ function formatCurrency(val, symbol = '') {
     if (val == null || isNaN(val)) return '--';
     // Native Indian Stocks should always be Rupees. Native US Stocks shouldn't be converted implicitly here.
     const isIndian = symbol.endsWith('.NS') || symbol.endsWith('.BO');
-    
+
     if (isIndian) {
         return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
     } else {
@@ -323,6 +323,8 @@ async function fetchExchangeRate() {
         console.warn('Could not fetch exchange rate, using fallback of 84:', e);
     }
 }
+
+
 
 function refreshAllPanels() {
     fetchMarketData();
@@ -398,7 +400,7 @@ function renderMarketTable(stocks, containerId) {
 function switchMarketTab(tabName) {
     document.getElementById('tab-us').style.background = tabName === 'us' ? 'var(--primary)' : 'transparent';
     document.getElementById('tab-us').style.color = tabName === 'us' ? '#fff' : 'var(--text-primary)';
-    
+
     document.getElementById('tab-in').style.background = tabName === 'in' ? 'var(--primary)' : 'transparent';
     document.getElementById('tab-in').style.color = tabName === 'in' ? '#fff' : 'var(--text-primary)';
 
@@ -470,7 +472,7 @@ async function fetchIndices() {
         const res = await fetch('/api/indices');
         if (!res.ok) return;
         const indices = await res.json();
-        
+
         let html = '';
         indices.forEach(idx => {
             const isPos = idx.change >= 0;
@@ -488,8 +490,8 @@ async function fetchIndices() {
             `;
         });
         grid.innerHTML = html || '<p style="color:var(--text-secondary)">No indices available</p>';
-    } catch (e) { 
-        console.warn('Indices fetch failed:', e); 
+    } catch (e) {
+        console.warn('Indices fetch failed:', e);
         grid.innerHTML = '<p style="color:var(--negative)">Failed to load indices</p>';
     }
 }
@@ -573,7 +575,7 @@ async function fetchWatchlists() {
 async function fetchRecommendations() {
     const cont = document.getElementById('recommendations-content');
     cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">Loading AI recommendations...</p>';
-    
+
     try {
         const headers = authToken ? { 'Authorization': authToken } : {};
         const res = await fetch('/api/stocks/recommendations', { headers });
@@ -582,22 +584,22 @@ async function fetchRecommendations() {
             return;
         }
         const recs = await res.json();
-        
+
         if (recs.length === 0) {
             cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">No recommendations available</p>';
             return;
         }
-        
+
         let html = '';
         recs.forEach(rec => {
             const actionClass = rec.action.toLowerCase();
             const confidencePct = rec.confidenceScore.toFixed(0);
             const isPersonalized = rec.isPersonalized ? '✨' : '';
-            
+
             let rationaleHtml = '<ul>';
             rec.rationale.forEach(r => { rationaleHtml += `<li>${r}</li>`; });
             rationaleHtml += '</ul>';
-            
+
             html += `
             <div class="card glass-panel recommendation-card ${actionClass}">
                 ${isPersonalized ? '<div class="personalization-badge" title="Personalized for you">✨</div>' : ''}
@@ -616,7 +618,7 @@ async function fetchRecommendations() {
             </div>
             `;
         });
-        
+
         cont.innerHTML = html;
     } catch (e) {
         console.warn(e);
@@ -638,7 +640,7 @@ async function fetchProfile() {
         }
         document.getElementById('profile-goals').value = p.investmentGoals || 'Long Term Growth';
         document.getElementById('profile-risk').value = p.riskProfile || 'Moderate';
-    } catch(e) { console.warn(e); }
+    } catch (e) { console.warn(e); }
 }
 
 const saveProfileBtn = document.getElementById('save-profile-btn');
@@ -661,8 +663,8 @@ if (saveProfileBtn) {
             const msg = document.getElementById('profile-msg');
             msg.textContent = res.ok ? 'Profile saved successfully!' : 'Failed to save profile';
             msg.style.color = res.ok ? 'var(--positive)' : 'var(--negative)';
-            setTimeout(() => msg.textContent='', 3000);
-        } catch(e) { console.warn(e); }
+            setTimeout(() => msg.textContent = '', 3000);
+        } catch (e) { console.warn(e); }
     });
 }
 
@@ -701,12 +703,12 @@ if (sdCloseBtn) {
 
 sdTabs.forEach(tab => {
     tab.addEventListener('click', () => {
-        sdTabs.forEach(t => { 
+        sdTabs.forEach(t => {
             t.classList.remove('active');
             t.style.background = 'transparent';
         });
         sdTabContents.forEach(c => c.style.display = 'none');
-        
+
         tab.classList.add('active');
         tab.style.background = 'var(--primary)';
         document.getElementById(tab.getAttribute('data-tab')).style.display = 'block';
@@ -717,22 +719,22 @@ window.openStockDetails = async (symbol) => {
     currentSdSymbol = symbol;
     document.getElementById('sd-symbol').textContent = symbol;
     document.getElementById('sd-company').textContent = 'Loading...';
-    
+
     // Reset tabs
     sdTabs[0].click();
     sdModal.style.display = 'flex';
-    
+
     try {
         const res = await fetch(`/api/stocks/${symbol}/details`);
         if (!res.ok) {
             document.getElementById('sd-company').textContent = 'Failed to load details.';
             return;
         }
-        
+
         const data = await res.json();
         const stock = data.stock;
         currentSdPrice = stock.currentPrice || 0;
-        
+
         // Overview
         document.getElementById('sd-company').textContent = stock.name || '--';
         document.getElementById('sd-price').textContent = formatCurrency(currentSdPrice, currentSdSymbol);
@@ -741,19 +743,19 @@ window.openStockDetails = async (symbol) => {
         if (chartCanvas && window.Chart) {
             const ctx = chartCanvas.getContext('2d');
             if (window.sdChartInstance) { window.sdChartInstance.destroy(); }
-            
+
             // Mock synthetic trend between low and high for visual demonstration mapping to Use-Case requirements
             const high = data.stock.exchangeData && data.stock.exchangeData.bidPrice ? data.stock.exchangeData.bidPrice : (data.stock.currentPrice * 1.05);
             const low = data.stock.exchangeData && data.stock.exchangeData.askPrice ? data.stock.exchangeData.askPrice : (data.stock.currentPrice * 0.95);
             const cp = data.stock.previousClose || data.stock.currentPrice;
-            
+
             window.sdChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels: ['T-5', 'T-4', 'T-3', 'T-2', 'T-1', 'Now'],
                     datasets: [{
                         label: 'Price Trend',
-                        data: [cp, low, cp+(high-cp)*0.5, high, low+(high-low)*0.2, data.stock.currentPrice],
+                        data: [cp, low, cp + (high - cp) * 0.5, high, low + (high - low) * 0.2, data.stock.currentPrice],
                         borderColor: 'rgba(0, 168, 255, 1)',
                         backgroundColor: 'rgba(0, 168, 255, 0.2)',
                         borderWidth: 2,
@@ -765,7 +767,7 @@ window.openStockDetails = async (symbol) => {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
-                    scales: { 
+                    scales: {
                         x: { display: false },
                         y: { display: false }
                     }
@@ -773,56 +775,56 @@ window.openStockDetails = async (symbol) => {
             });
         }
 
-        
+
         // Exchange Data
         if (stock.exchangeData) {
             const sdHigh = document.getElementById('sd-high');
             if (sdHigh) sdHigh.textContent = stock.exchangeData.bidPrice ? formatCurrency(stock.exchangeData.bidPrice, currentSdSymbol) : '--';
-            
+
             const sdLow = document.getElementById('sd-low');
             if (sdLow) sdLow.textContent = stock.exchangeData.askPrice ? formatCurrency(stock.exchangeData.askPrice, currentSdSymbol) : '--';
-            
+
             const sdVol = document.getElementById('sd-vol');
             if (sdVol) sdVol.textContent = stock.exchangeData.tradingVolume || '--';
         }
-        
+
         // Fundamentals
         const sdPe = document.getElementById('sd-pe');
         if (sdPe) sdPe.textContent = stock.peRatio ? stock.peRatio.toFixed(2) : '--';
-        
+
         const sdEps = document.getElementById('sd-eps');
         if (sdEps) sdEps.textContent = stock.eps ? stock.eps.toFixed(2) : '--';
-        
+
         const sdBv = document.getElementById('sd-bv');
         if (sdBv) sdBv.textContent = stock.bookValue ? stock.bookValue.toFixed(2) : '--';
-        
+
         const sdDiv = document.getElementById('sd-div');
-        if (sdDiv) sdDiv.textContent = stock.dividendYield ? stock.dividendYield.toFixed(2)+'%' : '--';
-        
+        if (sdDiv) sdDiv.textContent = stock.dividendYield ? stock.dividendYield.toFixed(2) + '%' : '--';
+
         const sdMcap = document.getElementById('sd-mcap');
-        if (sdMcap) sdMcap.textContent = stock.marketCap ? (activeCurrency === 'INR' ? '₹'+(stock.marketCap*usdToInrRate/10000000).toFixed(2)+'Cr' : '$'+(stock.marketCap/1000000).toFixed(2)+'M') : '--';
-        
+        if (sdMcap) sdMcap.textContent = stock.marketCap ? (activeCurrency === 'INR' ? '₹' + (stock.marketCap * usdToInrRate / 10000000).toFixed(2) + 'Cr' : '$' + (stock.marketCap / 1000000).toFixed(2) + 'M') : '--';
+
         // Price Chart Fake Sparkline
         const chartCont = document.getElementById('sd-chart-container');
         if (chartCont) {
             chartCont.innerHTML = ''; // clear
-            for(let i=0; i<6; i++) {
-                const h = 20 + Math.random()*80;
+            for (let i = 0; i < 6; i++) {
+                const h = 20 + Math.random() * 80;
                 const bar = document.createElement('div');
                 bar.style.width = '15%';
-                bar.style.height = h+'%';
+                bar.style.height = h + '%';
                 bar.style.background = 'var(--primary)';
-                bar.style.opacity = 0.5 + (i*0.1);
+                bar.style.opacity = 0.5 + (i * 0.1);
                 chartCont.appendChild(bar);
             }
         }
-        
+
         // Trade bind
         document.getElementById('sd-trade-btn').onclick = () => {
             sdModal.style.display = 'none';
             openTradeModal(currentSdSymbol, currentSdPrice);
         };
-        
+
         // Expert Ratings
         const ratingList = document.getElementById('sd-ratings-list');
         if (data.expertRatings && data.expertRatings.length > 0) {
@@ -843,27 +845,27 @@ window.openStockDetails = async (symbol) => {
         } else {
             ratingList.innerHTML = '<p style="color: var(--text-secondary);">No ratings available yet.</p>';
         }
-        
+
         // Check if user is Expert
         if (currentUser && currentUser.userType === 'EXPERT') {
             document.getElementById('sd-expert-action-box').style.display = 'block';
         } else {
             document.getElementById('sd-expert-action-box').style.display = 'none';
         }
-        
+
     } catch (e) { console.error('Details pull failed:', e); }
 };
 
 const submitBtn = document.getElementById('sd-submit-rating-btn');
-if(submitBtn) {
+if (submitBtn) {
     submitBtn.addEventListener('click', async () => {
         if (!authToken || currentUser.userType !== 'EXPERT') return;
-        
+
         const action = document.getElementById('sd-new-rating-action').value;
         const price = parseFloat(document.getElementById('sd-new-rating-price').value);
-        
+
         if (!price || price <= 0) { alert('Valid target price required'); return; }
-        
+
         try {
             const res = await fetch('/api/expert-ratings', {
                 method: 'POST',
@@ -874,7 +876,7 @@ if(submitBtn) {
                     targetPrice: price
                 })
             });
-            
+
             if (res.ok) {
                 alert('Rating submitted successfully!');
                 openStockDetails(currentSdSymbol); // refresh details
