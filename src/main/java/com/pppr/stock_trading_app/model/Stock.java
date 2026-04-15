@@ -29,20 +29,6 @@ public class Stock {
 
     private Long volume;
 
-    @Column(name = "market_cap")
-    private Double marketCap;
-
-    @Column(name = "pe_ratio")
-    private Double peRatio;
-
-    private Double eps;
-
-    @Column(name = "book_value")
-    private Double bookValue;
-
-    @Column(name = "dividend_yield")
-    private Double dividendYield;
-
     @ManyToOne
     @JoinColumn(name = "category_id")
     private Category category;
@@ -51,7 +37,7 @@ public class Stock {
     @Transient
     private PriceChart priceChart;
 
-    @Transient
+    @Embedded
     private Fundamentals fundamentals;
 
     @Transient
@@ -63,6 +49,7 @@ public class Stock {
 
     public Stock() {
         this.stockId = UUID.randomUUID().toString();
+        this.fundamentals = new Fundamentals();
     }
 
     // --- Methods from class diagram ---
@@ -92,20 +79,40 @@ public class Stock {
     public Long getVolume() { return volume; }
     public void setVolume(Long volume) { this.volume = volume; }
 
-    public Double getMarketCap() { return marketCap; }
-    public void setMarketCap(Double marketCap) { this.marketCap = marketCap; }
+    public Double getMarketCap() { 
+        return (fundamentals != null) ? fundamentals.getMarketCap() : null; 
+    }
+    public void setMarketCap(Double marketCap) { 
+        this.fundamentals.setMarketCap(marketCap); 
+    }
 
-    public Double getPeRatio() { return peRatio; }
-    public void setPeRatio(Double peRatio) { this.peRatio = peRatio; }
+    public Double getPeRatio() { 
+        return (fundamentals != null) ? fundamentals.getPeRatio() : null;
+    }
+    public void setPeRatio(Double peRatio) { 
+        this.fundamentals.setPeRatio(peRatio);
+    }
 
-    public Double getEps() { return eps; }
-    public void setEps(Double eps) { this.eps = eps; }
+    public Double getEps() {
+        return (fundamentals != null) ? fundamentals.getEps() : null;
+    }
+    public void setEps(Double eps) { 
+        this.fundamentals.setEps(eps);
+    }
 
-    public Double getBookValue() { return bookValue; }
-    public void setBookValue(Double bookValue) { this.bookValue = bookValue; }
+    public Double getBookValue() {
+        return (fundamentals != null) ? fundamentals.getBookValue() : null;
+    }
+    public void setBookValue(Double bookValue) { 
+        this.fundamentals.setBookValue(bookvalue); 
+    }
 
-    public Double getDividendYield() { return dividendYield; }
-    public void setDividendYield(Double dividendYield) { this.dividendYield = dividendYield; }
+    public Double getDividendYield() {
+        return (fundamentals != null) ? fundamentals.getDividendYield() : null;
+    }
+    public void setDividendYield(Double dividendYield) { 
+        this.fundamentals.setDividendYield(dividend_yield);
+    }
 
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }

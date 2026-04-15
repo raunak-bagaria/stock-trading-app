@@ -5,14 +5,17 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 /**
  * DTO (not a JPA entity) — populated from Indian Stock Market API response.
  */
+@Embeddable
 public class Fundamentals {
-
-    private String fundamentalsId;
-    private String stockId;
+    
+    @Column(name = "pe_ratio")
     private double peRatio;
     private double eps;
+    @Column(name = "market_cap")
     private double marketCap;
+    @Column(name = "book_value")
     private double bookValue;
+    @Column(name = "dividend_yield")
     private double dividendYield;
     private double roe;
 
