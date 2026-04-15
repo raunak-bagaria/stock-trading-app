@@ -3,9 +3,12 @@ package com.pppr.stock_trading_app.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Entity
 @Table(name = "market_indices")
+@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class MarketIndex {
 
     @Id
@@ -35,29 +38,65 @@ public class MarketIndex {
     }
 
     // --- Methods from class diagram ---
+    @JsonIgnore
     public MarketIndex getIndexData() {
         return this;
     }
 
     // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getIndexId() { return indexId; }
-    public void setIndexId(String indexId) { this.indexId = indexId; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getIndexName() { return indexName; }
-    public void setIndexName(String indexName) { this.indexName = indexName; }
+    public String getIndexId() {
+        return indexId;
+    }
 
-    public Double getCurrentValue() { return currentValue; }
-    public void setCurrentValue(Double currentValue) { this.currentValue = currentValue; }
+    public void setIndexId(String indexId) {
+        this.indexId = indexId;
+    }
 
-    public Double getChange() { return change; }
-    public void setChange(Double change) { this.change = change; }
+    public String getIndexName() {
+        return indexName;
+    }
 
-    public Double getChangePercentage() { return changePercentage; }
-    public void setChangePercentage(Double changePercentage) { this.changePercentage = changePercentage; }
+    public void setIndexName(String indexName) {
+        this.indexName = indexName;
+    }
 
-    public LocalDateTime getTimestamp() { return timestamp; }
-    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
+    public Double getCurrentValue() {
+        return currentValue;
+    }
+
+    public void setCurrentValue(Double currentValue) {
+        this.currentValue = currentValue;
+    }
+
+    public Double getChange() {
+        return change;
+    }
+
+    public void setChange(Double change) {
+        this.change = change;
+    }
+
+    public Double getChangePercentage() {
+        return changePercentage;
+    }
+
+    public void setChangePercentage(Double changePercentage) {
+        this.changePercentage = changePercentage;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
+    }
 }
