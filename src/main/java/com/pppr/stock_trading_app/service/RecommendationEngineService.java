@@ -3,6 +3,7 @@ package com.pppr.stock_trading_app.service;
 import com.pppr.stock_trading_app.model.*;
 import com.pppr.stock_trading_app.repository.ExpertRatingRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -61,6 +62,17 @@ public class RecommendationEngineService implements RecommendationProvider {
     // -------------------------------------------------------------------------
     // Bulk API — pre-fetches context once, scores all stocks in parallel
     // -------------------------------------------------------------------------
+
+    /**
+     * Cached wrapper for the bulk endpoint. Eliminates processing latency.
+     * The cache key is the user ID. Recomputed effortlessly when cache expires.
+     */
+    @Cacheable(value = "globalRecommendations", key = "#userId == null ? 'anonymous' : #userId")
+    public List<StockRecommendation> getCachedRecommendations(String userId) {
+        System.out.println("⚡ [Cache Miss] Computing recommendations for user: " + (userId == null ? "anonymous" : userId));
+        List<Stock> stocks = stockService.getAllStocksWithLiveDetails();
+        return getRecommendations(stocks, userId);
+    }
 
     /**
      * Score a list of stocks efficiently.

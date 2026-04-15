@@ -104,8 +104,7 @@ public class StockController {
     public ResponseEntity<?> getRecommendations(
             @RequestHeader(value = "Authorization", required = false) String token) {
         String userId = token != null ? authService.validateToken(token) : null;
-        List<Stock> stocks = stockService.getAllStocksWithLiveDetails();
-        List<StockRecommendation> recommendations = recommendationEngineService.getRecommendations(stocks, userId);
+        List<StockRecommendation> recommendations = recommendationEngineService.getCachedRecommendations(userId);
         return ResponseEntity.ok(recommendations);
     }
 
