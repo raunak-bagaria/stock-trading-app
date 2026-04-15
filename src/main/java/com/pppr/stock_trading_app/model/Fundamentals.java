@@ -1,5 +1,9 @@
 package com.pppr.stock_trading_app.model;
 
+// 1. Add these JPA imports
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Column;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
