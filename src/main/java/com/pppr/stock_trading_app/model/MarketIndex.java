@@ -3,9 +3,12 @@ package com.pppr.stock_trading_app.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Entity
 @Table(name = "market_indices")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class MarketIndex {
 
     @Id
@@ -35,6 +38,7 @@ public class MarketIndex {
     }
 
     // --- Methods from class diagram ---
+    @JsonIgnore
     public MarketIndex getIndexData() {
         return this;
     }
