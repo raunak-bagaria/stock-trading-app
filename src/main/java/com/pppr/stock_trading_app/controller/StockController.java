@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
 import com.pppr.stock_trading_app.model.StockRecommendation;
-import com.pppr.stock_trading_app.service.RecommendationEngineService;
+import com.pppr.stock_trading_app.service.RecommendationProvider;
 
 @RestController
 @RequestMapping("/api/stocks")
@@ -22,7 +22,7 @@ public class StockController {
     private StockService stockService;
 
     @Autowired
-    private RecommendationEngineService recommendationEngineService;
+    private RecommendationProvider recommendationProvider;
 
     @Autowired
     private com.pppr.stock_trading_app.service.AuthenticationService authService;
@@ -90,7 +90,7 @@ public class StockController {
         List<StockRecommendation> recommendations = new ArrayList<>();
 
         for (Stock stock : stocks) {
-            StockRecommendation rec = recommendationEngineService.getRecommendation(stock, userId);
+            StockRecommendation rec = recommendationProvider.getRecommendation(stock.getSymbol(), userId);
             if (rec != null) {
                 recommendations.add(rec);
             }
@@ -108,8 +108,7 @@ public class StockController {
             @RequestHeader(value = "Authorization", required = false) String token) {
 
         String userId = token != null ? authService.validateToken(token) : null;
-        Stock stock = stockService.getStockDetailsFromAPI(symbol);
-        StockRecommendation rec = recommendationEngineService.getRecommendation(stock, userId);
+        StockRecommendation rec = recommendationProvider.getRecommendation(symbol, userId);
         if (rec == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Could not generate recommendation for " + symbol));
         }
