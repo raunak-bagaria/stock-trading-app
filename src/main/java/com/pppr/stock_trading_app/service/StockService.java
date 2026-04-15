@@ -73,7 +73,7 @@ public class StockService {
      * NOTE: Fundamentals (peRatio, eps, marketCap, etc.) are intentionally
      * NOT re-fetched here — DataInitializer owns that one-time pass.
      */
-    @Async
+    @Async("heartbeatTaskExecutor")
     public void startHeartbeat() {
         System.out.println("🚀 [Heartbeat] Started (fundamentals already filled by DataInitializer).");
 

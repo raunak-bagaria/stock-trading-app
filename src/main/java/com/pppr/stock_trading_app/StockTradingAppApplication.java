@@ -14,4 +14,25 @@ public class StockTradingAppApplication {
 		SpringApplication.run(StockTradingAppApplication.class, args);
 	}
 
+	// 1. Define the dedicated thread pool for the heartbeat
+    @Bean(name = "heartbeatTaskExecutor")
+    public Executor heartbeatTaskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1); // Only 1 thread needed for the circular loop
+        executor.setMaxPoolSize(2);  // Small buffer
+        executor.setQueueCapacity(10);
+        executor.setThreadNamePrefix("StockHeartbeat-");
+        executor.initialize();
+        return executor;
+    }
+
+    // 2. Trigger the service after startup
+    @Bean
+    CommandLineRunner startApp(StockService stockService) {
+        return args -> {
+            // This will now use the "heartbeatTaskExecutor" defined above
+            stockService.startHeartbeat();
+        };
+    }
+
 }
