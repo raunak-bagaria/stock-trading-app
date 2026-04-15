@@ -32,11 +32,11 @@ public class Fundamentals {
     }
 
     // Getters and Setters
-    public String getFundamentalsId() { return fundamentalsId; }
-    public void setFundamentalsId(String fundamentalsId) { this.fundamentalsId = fundamentalsId; }
+    // public String getFundamentalsId() { return fundamentalsId; }
+    // public void setFundamentalsId(String fundamentalsId) { this.fundamentalsId = fundamentalsId; }
 
-    public String getStockId() { return stockId; }
-    public void setStockId(String stockId) { this.stockId = stockId; }
+    // public String getStockId() { return stockId; }
+    // public void setStockId(String stockId) { this.stockId = stockId; }
 
     public double getPeRatio() { return peRatio; }
     public void setPeRatio(double peRatio) { this.peRatio = peRatio; }

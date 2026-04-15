@@ -104,14 +104,14 @@ public class Stock {
         return (fundamentals != null) ? fundamentals.getBookValue() : null;
     }
     public void setBookValue(Double bookValue) { 
-        this.fundamentals.setBookValue(bookvalue); 
+        this.fundamentals.setBookValue(bookValue); 
     }
 
     public Double getDividendYield() {
         return (fundamentals != null) ? fundamentals.getDividendYield() : null;
     }
     public void setDividendYield(Double dividendYield) { 
-        this.fundamentals.setDividendYield(dividend_yield);
+        this.fundamentals.setDividendYield(dividendYield);
     }
 
     public Category getCategory() { return category; }
