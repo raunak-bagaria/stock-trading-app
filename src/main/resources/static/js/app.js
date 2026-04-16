@@ -289,12 +289,23 @@ function showAuthScreen() {
     document.getElementById('app-container').style.display = 'none';
 }
 
+function formatUserType(userType) {
+    const normalized = (userType || 'GUEST').toString().toUpperCase();
+    if (normalized === 'EXPERT') return 'Expert';
+    if (normalized === 'INVESTOR') return 'Investor';
+    return 'Guest';
+}
+
 function showApp() {
     document.getElementById('auth-screen').style.display = 'none';
     document.getElementById('app-container').style.display = 'flex';
     if (currentUser) {
         document.getElementById('user-name').textContent = currentUser.name || 'User';
         document.getElementById('user-avatar').textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
+        const roleEl = document.getElementById('user-role');
+        if (roleEl) {
+            roleEl.textContent = formatUserType(currentUser.userType);
+        }
     }
     fetchMarketData();
     if (authToken) {
