@@ -27,6 +27,9 @@ public class Portfolio {
     @Column(name = "return_percentage")
     private Double returnPercentage = 0.0;
 
+    @Column(name = "realized_pnl")
+    private Double realizedPnl = 0.0;
+
     @OneToOne
     @JoinColumn(name = "user_id")
     @JsonIgnore
@@ -60,6 +63,9 @@ public class Portfolio {
 
     public Double getReturnPercentage() { return returnPercentage; }
     public void setReturnPercentage(Double returnPercentage) { this.returnPercentage = returnPercentage; }
+
+    public Double getRealizedPnl() { return realizedPnl; }
+    public void setRealizedPnl(Double realizedPnl) { this.realizedPnl = realizedPnl; }
 
     public Investor getInvestor() { return investor; }
     public void setInvestor(Investor investor) { this.investor = investor; }

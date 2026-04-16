@@ -205,6 +205,35 @@
                 <div id="portfolio-content" class="card glass-panel mt-3">
                     <p style="color: var(--text-secondary); text-align:center; padding: 2rem;">Loading holdings...</p>
                 </div>
+                
+                <div id="portfolio-analysis-container" style="display:none;" class="mt-3">
+                    <h2>Portfolio Analysis</h2>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;" class="mt-2">
+                        <div class="card glass-panel">
+                            <h3>Realized P&L</h3>
+                            <div class="value" id="port-realized-pnl">--</div>
+                        </div>
+                        <div class="card glass-panel">
+                            <h3>Est. Annual Dividend</h3>
+                            <div class="value positive" id="port-annual-dividend">--</div>
+                        </div>
+                        <div class="card glass-panel">
+                            <h3>Fundamental Averages</h3>
+                            <div style="display:flex; justify-content:space-between; margin-top:10px;">
+                                <div><span style="color:var(--text-secondary); font-size:0.8rem;">Weighted P/E</span><br><strong id="port-avg-pe">--</strong></div>
+                                <div><span style="color:var(--text-secondary); font-size:0.8rem;">Average Market Cap</span><br><strong id="port-avg-mcap">--</strong></div>
+                            </div>
+                        </div>
+                        <div class="card glass-panel">
+                            <h3>Risk Alignment Check</h3>
+                            <p id="port-risk-check" style="font-size:0.9rem; margin-top:10px;">--</p>
+                        </div>
+                    </div>
+                    <div class="card glass-panel mt-3">
+                        <h3>Sector Allocation</h3>
+                        <div id="port-sector-allocation" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
+                    </div>
+                </div>
             </section>
 
             <!-- Orders View -->
