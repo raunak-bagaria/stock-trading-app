@@ -41,7 +41,7 @@ public class StockController {
      * extra DB/API lookup that getRecommendation(String, userId) would trigger.
      */
     @Autowired
-    private RecommendationProvider recommendationProvider;
+    private RecommendationEngineService recommendationEngineService;
 
     @Autowired
     private AuthenticationService authService;
