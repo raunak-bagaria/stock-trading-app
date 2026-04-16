@@ -17,6 +17,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
+import com.pppr.stock_trading_app.model.StockRecommendation;
+import com.pppr.stock_trading_app.service.RecommendationProvider;
 
 @RestController
 @RequestMapping("/api/stocks")
@@ -38,7 +41,7 @@ public class StockController {
      * extra DB/API lookup that getRecommendation(String, userId) would trigger.
      */
     @Autowired
-    private RecommendationEngineService recommendationEngineService;
+    private RecommendationProvider recommendationProvider;
 
     @Autowired
     private AuthenticationService authService;

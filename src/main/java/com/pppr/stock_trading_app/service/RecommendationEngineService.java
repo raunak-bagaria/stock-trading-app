@@ -21,6 +21,10 @@ import java.util.stream.Collectors;
  *
  * Net result: ~250 sequential DB round-trips → 2 DB round-trips + parallel CPU scoring.
  */
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 @Service
 public class RecommendationEngineService implements RecommendationProvider {
 
