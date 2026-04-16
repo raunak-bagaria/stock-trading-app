@@ -35,13 +35,7 @@ public class StockController {
     @Autowired
     private RecommendationProvider recommendationProvider;
 
-    /**
-     * Keep a direct reference to the engine for the bulk /recommendations endpoint
-     * where we already have a fully-loaded Stock object and want to skip the
-     * extra DB/API lookup that getRecommendation(String, userId) would trigger.
-     */
-    @Autowired
-    private RecommendationEngineService recommendationEngineService;
+
 
     @Autowired
     private AuthenticationService authService;
@@ -107,7 +101,7 @@ public class StockController {
     public ResponseEntity<?> getRecommendations(
             @RequestHeader(value = "Authorization", required = false) String token) {
         String userId = token != null ? authService.validateToken(token) : null;
-        List<StockRecommendation> recommendations = recommendationEngineService.getCachedRecommendations(userId);
+        List<StockRecommendation> recommendations = recommendationProvider.getRecommendations(userId);
         return ResponseEntity.ok(recommendations);
     }
 
