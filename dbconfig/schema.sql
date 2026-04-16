@@ -90,7 +90,8 @@ CREATE TABLE portfolios (
     total_value         DOUBLE PRECISION DEFAULT 0,
     invested_value      DOUBLE PRECISION DEFAULT 0,
     total_returns       DOUBLE PRECISION DEFAULT 0,
-    return_percentage   DOUBLE PRECISION DEFAULT 0
+    return_percentage   DOUBLE PRECISION DEFAULT 0.
+    realized_pnl        DOUBLE PRECISION NULL DEFAULT 0.0,
 );
 
 -- Watchlists
