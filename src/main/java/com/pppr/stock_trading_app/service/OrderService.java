@@ -42,6 +42,19 @@ public class OrderService {
         Stock stock = stockRepository.findBySymbol(symbol)
                 .orElseThrow(() -> new ResourceNotFoundException("Stock not found: " + symbol));
 
+        // Validation for SELL orders to ensure the user owns the stock and has sufficient quantity
+        if ("SELL".equalsIgnoreCase(orderType)) {
+            Portfolio portfolio = portfolioRepository.findByInvestor_Id(investor.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("You do not own any stocks (No portfolio found)."));
+            
+            Holding holding = holdingRepository.findByPortfolio_IdAndStock_Id(portfolio.getId(), stock.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("You do not own any shares of " + symbol + " to sell."));
+            
+            if (holding.getQuantity() < quantity) {
+                throw new IllegalArgumentException("Insufficient shares. You only own " + holding.getQuantity() + " shares of " + symbol + ".");
+            }
+        }
+
         // Creator: OrderService creates Order using Builder
         Order order = new Order.Builder()
                 .investor(investor)

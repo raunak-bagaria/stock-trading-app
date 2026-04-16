@@ -253,7 +253,37 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // --- Helper Functions ---
 
+let autoRefreshTimer = null;
+
+function startAutoRefresh() {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+    autoRefreshTimer = setInterval(() => {
+        const activeView = document.querySelector('.view-section.active');
+        if (activeView) {
+            const targetView = activeView.id;
+            if (targetView === 'dashboard') {
+                if (authToken) fetchDashboard();
+                fetchIndices();
+            } else if (targetView === 'market') {
+                fetchMarketData();
+            } else if (targetView === 'portfolio' && authToken) {
+                fetchPortfolio();
+            } else if (targetView === 'orders' && authToken) {
+                fetchOrders();
+            } else if (targetView === 'watchlist' && authToken) {
+                fetchWatchlists();
+            }
+            // Skipping settings, profile, and AI recommendations to avoid state reset or heavy calls
+        }
+    }, 5000);
+}
+
+function stopAutoRefresh() {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+}
+
 function showAuthScreen() {
+    stopAutoRefresh();
     document.getElementById('auth-screen').style.display = 'flex';
     document.getElementById('app-container').style.display = 'none';
 }
@@ -266,12 +296,12 @@ function showApp() {
         document.getElementById('user-avatar').textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
     }
     fetchMarketData();
-    fetchMarketData();
     if (authToken) {
         fetchDashboard();
     }
     fetchIndices();
     fetchCategories();
+    startAutoRefresh();
 }
 
 
@@ -295,14 +325,15 @@ function showAuthError(msg) {
 
 function formatCurrency(val, symbol = '') {
     if (val == null || isNaN(val)) return '--';
-    // Native Indian Stocks should always be Rupees. Native US Stocks shouldn't be converted implicitly here.
-    const isIndian = symbol.endsWith('.NS') || symbol.endsWith('.BO');
-
-    if (isIndian) {
-        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val);
-    } else {
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
-    }
+    
+    // Determine if the native value is in INR
+    const isIndian = symbol && (symbol.endsWith('.NS') || symbol.endsWith('.BO'));
+    
+    // Normalize to USD first
+    let valInUSD = isIndian ? (val / usdToInrRate) : val;
+    
+    // Defer to formatGenericUSD which translates USD back into activeCurrency
+    return formatGenericUSD(valInUSD);
 }
 // For generic absolute monetary values stored internally as USD equivalents (like Portfolio Totals)
 function formatGenericUSD(val) {
@@ -429,8 +460,8 @@ function renderDashboardMarketMovers(stocks) {
                 <div class="stock-company">${stock.name || ''}${categoryLabel}</div>
             </div>
             <div>
-                <div class="stock-price">${formatCurrency(stock.currentPrice)}</div>
-                <div class="stock-change ${isPos ? 'positive' : 'negative'}">${sign}${change.toFixed(2)} (${sign}${pct.toFixed(2)}%)</div>
+                <div class="stock-price">${formatCurrency(stock.currentPrice, stock.symbol)}</div>
+                <div class="stock-change ${isPos ? 'positive' : 'negative'}">${sign}${formatCurrency(Math.abs(change), stock.symbol)} (${sign}${pct.toFixed(2)}%)</div>
             </div>
         `;
         grid.appendChild(card);
@@ -554,8 +585,8 @@ async function fetchPortfolio() {
                 secHtml += `
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9rem;">
                     <span style="width:30%">${sector}</span>
-                    <div style="flex:1; background:rgba(255,255,255,0.1); height:8px; border-radius:4px; margin:0 10px; overflow:hidden;">
-                        <div style="background:var(--primary); height:100%; width:${pct}%"></div>
+                    <div style="flex:1; background:rgba(128,128,128,0.2); height:8px; border-radius:4px; margin:0 10px; overflow:hidden;">
+                        <div style="background:linear-gradient(90deg, var(--accent), var(--positive)); height:100%; width:${pct}%; border-radius:4px;"></div>
                     </div>
                     <span style="width:15%; text-align:right;">${pct.toFixed(1)}%</span>
                 </div>`;
@@ -602,7 +633,11 @@ async function fetchWatchlists() {
         if (wls.length === 0) { cont.innerHTML = '<div class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">No watchlists. Create one!</div>'; return; }
         let html = '';
         wls.forEach(wl => {
-            html += `<div class="card glass-panel mb-3"><h3>${wl.name}</h3>`;
+            html += `<div class="card glass-panel mb-3">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="margin:0">${wl.name}</h3>
+                    <button class="btn-primary btn-small" style="background:transparent; border:1px solid var(--negative); color:var(--negative);" onclick="deleteWatchlist('${wl.watchlistId}')">Delete</button>
+                </div>`;
             if (wl.stocks && wl.stocks.length > 0) {
                 html += '<div class="watchlist-stocks">';
                 wl.stocks.forEach(s => { html += `<span class="watchlist-chip">${s.symbol} - ${formatCurrency(s.currentPrice, s.symbol)}</span>`; });
@@ -615,6 +650,25 @@ async function fetchWatchlists() {
         cont.innerHTML = html;
     } catch (e) { console.warn(e); }
 }
+
+window.deleteWatchlist = async (id) => {
+    if (!authToken) return;
+    if (!confirm('Are you sure you want to delete this watchlist?')) return;
+    try {
+        const res = await fetch(`/api/watchlists/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': authToken }
+        });
+        if (res.ok) {
+            fetchWatchlists();
+        } else {
+            alert('Failed to delete watchlist');
+        }
+    } catch (e) {
+        console.warn('Delete failed:', e);
+        alert('Connection error');
+    }
+};
 
 let currentRecommendations = [];
 
