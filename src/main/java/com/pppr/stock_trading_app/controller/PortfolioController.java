@@ -30,7 +30,18 @@ public class PortfolioController {
                 .map(portfolio -> {
                     portfolio = portfolioService.calculatePerformance(portfolio);
                     List<Holding> holdings = portfolioService.getHoldings(portfolio.getId());
-                    return ResponseEntity.ok(Map.of("portfolio", portfolio, "holdings", holdings));
+                    
+                    String riskProfile = "Moderate";
+                    if (portfolio.getInvestor() != null && portfolio.getInvestor().getUserProfile() != null) {
+                        String userRisk = portfolio.getInvestor().getUserProfile().getRiskProfile();
+                        if (userRisk != null && !userRisk.isEmpty()) {
+                            riskProfile = userRisk;
+                        }
+                    }
+                    
+                    Map<String, Object> analysis = portfolioService.getPortfolioAnalysis(portfolio, holdings, riskProfile);
+                    
+                    return ResponseEntity.ok(Map.of("portfolio", portfolio, "holdings", holdings, "analysis", analysis));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }

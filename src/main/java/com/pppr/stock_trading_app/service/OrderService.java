@@ -110,6 +110,12 @@ public class OrderService {
         } else if ("SELL".equals(orderType) && optHolding.isPresent()) {
             Holding holding = optHolding.get();
             int newQty = holding.getQuantity() - quantity;
+            
+            // Calculate Realized PnL
+            double profit = (price - holding.getAvgBuyPrice()) * quantity;
+            if (portfolio.getRealizedPnl() == null) portfolio.setRealizedPnl(0.0);
+            portfolio.setRealizedPnl(portfolio.getRealizedPnl() + profit);
+
             if (newQty <= 0) {
                 holdingRepository.delete(holding);
             } else {

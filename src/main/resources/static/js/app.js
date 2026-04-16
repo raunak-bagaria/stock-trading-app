@@ -521,6 +521,43 @@ async function fetchPortfolio() {
         });
         html += '</tbody></table>';
         cont.innerHTML = html;
+        
+        // Render Analysis
+        if (data.analysis) {
+            document.getElementById('portfolio-analysis-container').style.display = 'block';
+            
+            const rp = data.portfolio.realizedPnl || 0;
+            document.getElementById('port-realized-pnl').textContent = formatGenericUSD(rp);
+            document.getElementById('port-realized-pnl').className = `value ${rp >= 0 ? 'positive' : 'negative'}`;
+            
+            document.getElementById('port-annual-dividend').textContent = formatGenericUSD(data.analysis.annualDividendIncome || 0);
+            
+            document.getElementById('port-avg-pe').textContent = (data.analysis.avgPeRatio || 0).toFixed(2);
+            
+            let mcap = data.analysis.avgMarketCap || 0;
+            let mcapStr = activeCurrency === 'INR' ? '₹' + (mcap * usdToInrRate / 10000000).toFixed(2) + 'Cr' : '$' + (mcap / 1000000).toFixed(2) + 'M';
+            document.getElementById('port-avg-mcap').textContent = mcapStr;
+            
+            document.getElementById('port-risk-check').textContent = data.analysis.riskAlignment || '--';
+            
+            // Sector Allocation
+            const secAlloc = data.analysis.sectorAllocation || {};
+            let secHtml = '';
+            for (const [sector, pct] of Object.entries(secAlloc)) {
+                secHtml += `
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9rem;">
+                    <span style="width:30%">${sector}</span>
+                    <div style="flex:1; background:rgba(255,255,255,0.1); height:8px; border-radius:4px; margin:0 10px; overflow:hidden;">
+                        <div style="background:var(--primary); height:100%; width:${pct}%"></div>
+                    </div>
+                    <span style="width:15%; text-align:right;">${pct.toFixed(1)}%</span>
+                </div>`;
+            }
+            document.getElementById('port-sector-allocation').innerHTML = secHtml || '<p style="color:var(--text-secondary)">No category data found.</p>';
+        } else {
+            document.getElementById('portfolio-analysis-container').style.display = 'none';
+        }
+        
     } catch (e) { console.warn(e); }
 }
 
