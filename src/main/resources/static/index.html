@@ -55,6 +55,13 @@
                     <label>Password</label>
                     <input type="password" id="reg-password" class="styled-input" placeholder="••••••••">
                 </div>
+                <div class="form-group">
+                    <label>Account Type</label>
+                    <select id="reg-user-type" class="styled-select">
+                        <option value="INVESTOR">Investor</option>
+                        <option value="EXPERT">Expert</option>
+                    </select>
+                </div>
                 <button class="btn-primary btn-block" id="register-btn">Create Account</button>
                 <p class="auth-switch">Already have an account? <a href="#" id="show-login">Sign In</a></p>
             </div>
@@ -450,8 +457,15 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Target Price (₹)</label>
+                            <label>Target Price</label>
                             <input type="number" id="sd-new-rating-price" class="styled-input" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Target Price Currency</label>
+                            <select id="sd-new-rating-currency" class="styled-select">
+                                <option value="INR">INR (₹)</option>
+                                <option value="USD">USD ($)</option>
+                            </select>
                         </div>
                         <button class="btn-primary mt-2" id="sd-submit-rating-btn" style="width:100%;">Submit Rating</button>
                     </div>

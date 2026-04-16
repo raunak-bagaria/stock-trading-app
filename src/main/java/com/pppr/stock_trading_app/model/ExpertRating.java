@@ -3,6 +3,7 @@ package com.pppr.stock_trading_app.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
@@ -31,7 +32,7 @@ public class ExpertRating {
 
     @ManyToOne
     @JoinColumn(name = "stock_id")
-    @JsonIgnore
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Stock stock;
 
     public ExpertRating() {
