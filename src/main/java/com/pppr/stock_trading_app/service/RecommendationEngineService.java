@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class RecommendationEngineService {
+public class RecommendationEngineService implements RecommendationProvider{
 
     @Autowired
     private StockService stockService;

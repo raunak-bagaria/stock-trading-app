@@ -10,6 +10,7 @@ public class StockRecommendation {
     private List<String> rationale;
     private boolean personalized;
     private double currentPrice; // live price from DB, used by frontend trade modal
+    private long generatedAt;
 
     public StockRecommendation() {}
 
@@ -20,6 +21,7 @@ public class StockRecommendation {
         this.confidenceScore = confidenceScore;
         this.rationale = rationale;
         this.personalized = personalized;
+        this.generatedAt = System.currentTimeMillis();
     }
 
     public double getCurrentPrice() { return currentPrice; }
