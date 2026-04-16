@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- Search ---
     document.getElementById('market-search').addEventListener('input', (e) => {
         const query = e.target.value.trim().toLowerCase();
-        const rows = document.querySelectorAll('#market-table-body tr');
+        const rows = document.querySelectorAll('#us-market-table-body tr, #in-market-table-body tr');
         rows.forEach(row => {
             const text = row.textContent.toLowerCase();
             row.style.display = text.includes(query) ? '' : 'none';
@@ -240,6 +240,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             headers: { 'Content-Type': 'application/json', 'Authorization': authToken },
             body: JSON.stringify({ theme, currency, notifications })
         });
+        
+        applyTheme(theme);
+        
         // Apply new currency immediately across all panels
         activeCurrency = currency;
         localStorage.setItem('activeCurrency', currency);
@@ -507,7 +510,7 @@ async function fetchPortfolio() {
             cont.innerHTML = '<p style="text-align:center;padding:2rem;color:var(--text-secondary)">No holdings yet. Start trading!</p>';
             return;
         }
-        let html = '<table class="data-table"><thead><tr><th>Stock</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>P&L</th></tr></thead><tbody>';
+        let html = '<table class="data-table"><thead><tr><th>Stock</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>P&L</th><th>Action</th></tr></thead><tbody>';
         data.holdings.forEach(h => {
             const pnl = (h.stock.currentPrice - h.avgBuyPrice) * h.quantity;
             const isPos = pnl >= 0;
@@ -517,6 +520,10 @@ async function fetchPortfolio() {
                 <td>${formatCurrency(h.avgBuyPrice, h.stock.symbol)}</td>
                 <td>${formatCurrency(h.stock.currentPrice, h.stock.symbol)}</td>
                 <td class="${isPos ? 'positive' : 'negative'}">${isPos ? '+' : ''}${formatCurrency(pnl, h.stock.symbol)}</td>
+                <td>
+                    <button class="btn-primary btn-small" style="padding: 5px 8px; font-size: 0.75rem; min-width: unset" onclick="openTradeModal('${h.stock.symbol}', ${h.stock.currentPrice})">Trade</button>
+                    <button class="btn-primary btn-small" style="padding: 5px 8px; font-size: 0.75rem; background:transparent; border:1px solid var(--glass-border); color:var(--text-primary); min-width: unset" onclick="openStockDetails('${h.stock.symbol}')">Info</button>
+                </td>
             </tr>`;
         });
         html += '</tbody></table>';
@@ -609,6 +616,58 @@ async function fetchWatchlists() {
     } catch (e) { console.warn(e); }
 }
 
+let currentRecommendations = [];
+
+window.filterRecommendations = () => {
+    const cont = document.getElementById('recommendations-content');
+    const filter = document.getElementById('recommendation-filter') ? document.getElementById('recommendation-filter').value : 'all';
+    
+    let filteredRecs = currentRecommendations;
+    if (filter !== 'all') {
+         filteredRecs = currentRecommendations.filter(r => {
+             const act = (r.action || '').toLowerCase();
+             if (filter === 'hold' && act.includes('hold')) return true;
+             if (filter === 'hold' && act.includes('neutral')) return true;
+             return act === filter;
+         });
+    }
+
+    if (filteredRecs.length === 0) {
+        cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">No recommendations match your filter</p>';
+        return;
+    }
+
+    let html = '';
+    filteredRecs.forEach(rec => {
+        const actionClass = (rec.action || 'neutral').toLowerCase().replace(' ', '-');
+        const confidencePct = rec.confidenceScore.toFixed(0);
+        const isPersonalized = rec.isPersonalized ? '✨' : '';
+
+        let rationaleHtml = '<ul>';
+        rec.rationale.forEach(r => { rationaleHtml += `<li>${r}</li>`; });
+        rationaleHtml += '</ul>';
+
+        html += `
+        <div class="card glass-panel recommendation-card ${actionClass}">
+            ${isPersonalized ? '<div class="personalization-badge" title="Personalized for you">✨</div>' : ''}
+            <div class="rec-header">
+                <div>
+                    <h3 style="display:inline-block; margin:0; margin-right: 8px;">${rec.symbol}</h3>
+                    ${rec.category ? `<span class="watchlist-chip" style="font-size:0.75rem;">${rec.category}</span>` : ''}
+                </div>
+                <div class="rec-action ${actionClass}">${rec.action}</div>
+            </div>
+            <div class="rec-score">Confidence Match: <strong>${confidencePct}%</strong>${rec.currentPrice > 0 ? ` &nbsp;|&nbsp; Price: <strong>${formatCurrency(rec.currentPrice, rec.symbol)}</strong>` : ''}</div>
+            <div class="rec-rationale">
+                ${rationaleHtml}
+            </div>
+            <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', ${rec.currentPrice || 0})">Trade Now</button>
+        </div>
+        `;
+    });
+    cont.innerHTML = html;
+};
+
 async function fetchRecommendations() {
     const cont = document.getElementById('recommendations-content');
     cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">Loading AI recommendations...</p>';
@@ -620,43 +679,8 @@ async function fetchRecommendations() {
             cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--negative)">Failed to load recommendations</p>';
             return;
         }
-        const recs = await res.json();
-
-        if (recs.length === 0) {
-            cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--text-secondary)">No recommendations available</p>';
-            return;
-        }
-
-        let html = '';
-        recs.forEach(rec => {
-            const actionClass = rec.action.toLowerCase();
-            const confidencePct = rec.confidenceScore.toFixed(0);
-            const isPersonalized = rec.isPersonalized ? '✨' : '';
-
-            let rationaleHtml = '<ul>';
-            rec.rationale.forEach(r => { rationaleHtml += `<li>${r}</li>`; });
-            rationaleHtml += '</ul>';
-
-            html += `
-            <div class="card glass-panel recommendation-card ${actionClass}">
-                ${isPersonalized ? '<div class="personalization-badge" title="Personalized for you">✨</div>' : ''}
-                <div class="rec-header">
-                    <div>
-                        <h3 style="display:inline-block; margin:0; margin-right: 8px;">${rec.symbol}</h3>
-                        ${rec.category ? `<span class="watchlist-chip" style="font-size:0.75rem;">${rec.category}</span>` : ''}
-                    </div>
-                    <div class="rec-action ${actionClass}">${rec.action}</div>
-                </div>
-                <div class="rec-score">Confidence Match: <strong>${confidencePct}%</strong>${rec.currentPrice > 0 ? ` &nbsp;|&nbsp; Price: <strong>${formatCurrency(rec.currentPrice, rec.symbol)}</strong>` : ''}</div>
-                <div class="rec-rationale">
-                    ${rationaleHtml}
-                </div>
-                <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', ${rec.currentPrice || 0})">Trade Now</button>
-            </div>
-            `;
-        });
-
-        cont.innerHTML = html;
+        currentRecommendations = await res.json();
+        window.filterRecommendations();
     } catch (e) {
         console.warn(e);
         cont.innerHTML = '<p class="card glass-panel" style="text-align:center;padding:2rem;color:var(--negative)">Connection error</p>';
@@ -756,6 +780,21 @@ window.openStockDetails = async (symbol) => {
     currentSdSymbol = symbol;
     document.getElementById('sd-symbol').textContent = symbol;
     document.getElementById('sd-company').textContent = 'Loading...';
+
+    // Reset UI elements before fetching
+    document.getElementById('sd-price').textContent = '--';
+    document.getElementById('sd-high').textContent = '--';
+    document.getElementById('sd-low').textContent = '--';
+    document.getElementById('sd-vol').textContent = '--';
+    document.getElementById('sd-pe').textContent = '--';
+    document.getElementById('sd-eps').textContent = '--';
+    document.getElementById('sd-div').textContent = '--';
+    document.getElementById('sd-mcap').textContent = '--';
+    document.getElementById('sd-bv').textContent = '--';
+    const chartCanvas = document.getElementById('sd-trend-chart');
+    if (chartCanvas && window.Chart && window.sdChartInstance) { 
+        window.sdChartInstance.destroy(); 
+    }
 
     // Reset tabs
     sdTabs[0].click();
