@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!authToken) { alert('Please sign in to trade'); return; }
         currentTradeSymbol = symbol;
         currentTradePrice = parseFloat(price);
-        document.getElementById('trade-modal-title').textContent = `Trade ${symbol}`;
+        document.getElementById('trade-modal-title').textContent = `Place Order: ${symbol}`;
         document.getElementById('trade-modal-price').textContent = formatCurrency(currentTradePrice, currentTradeSymbol);
         qtyInput.value = 1;
         updateTradeEstimate();
@@ -422,7 +422,7 @@ function renderMarketTable(stocks, containerId) {
             <td>
                 <button class="btn-primary btn-small mb-1" onclick="openStockDetails('${stock.symbol}')">Details</button>
                 <div style="display:flex; gap:5px;">
-                    <button class="btn-primary btn-small" style="flex:1" onclick="openTradeModal('${stock.symbol}', ${stock.currentPrice})">Trade</button>
+                    <button class="btn-primary btn-small" style="flex:1" onclick="openTradeModal('${stock.symbol}', ${stock.currentPrice})">Buy / Sell</button>
                     <button class="btn-primary btn-small" style="background:transparent;border:1px solid var(--glass-border);color:var(--warning)" onclick="addToWatchlist('${stock.symbol}')" title="Add to Watchlist">⭐</button>
                 </div>
             </td>
@@ -552,7 +552,7 @@ async function fetchPortfolio() {
                 <td>${formatCurrency(h.stock.currentPrice, h.stock.symbol)}</td>
                 <td class="${isPos ? 'positive' : 'negative'}">${isPos ? '+' : ''}${formatCurrency(pnl, h.stock.symbol)}</td>
                 <td>
-                    <button class="btn-primary btn-small" style="padding: 5px 8px; font-size: 0.75rem; min-width: unset" onclick="openTradeModal('${h.stock.symbol}', ${h.stock.currentPrice})">Trade</button>
+                    <button class="btn-primary btn-small" style="padding: 5px 8px; font-size: 0.75rem; min-width: unset" onclick="openTradeModal('${h.stock.symbol}', ${h.stock.currentPrice})">Buy / Sell</button>
                     <button class="btn-primary btn-small" style="padding: 5px 8px; font-size: 0.75rem; background:transparent; border:1px solid var(--glass-border); color:var(--text-primary); min-width: unset" onclick="openStockDetails('${h.stock.symbol}')">Info</button>
                 </td>
             </tr>`;
@@ -715,7 +715,7 @@ window.filterRecommendations = () => {
             <div class="rec-rationale">
                 ${rationaleHtml}
             </div>
-            <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', ${rec.currentPrice || 0})">Trade Now</button>
+            <button class="btn-primary mt-2" onclick="openTradeModal('${rec.symbol}', ${rec.currentPrice || 0})">Buy / Sell</button>
         </div>
         `;
     });
