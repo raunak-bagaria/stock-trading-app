@@ -100,4 +100,51 @@ public class Order {
 
     public Stock getStock() { return stock; }
     public void setStock(Stock stock) { this.stock = stock; }
+
+    public static class Builder {
+        private final Order order;
+
+        public Builder() {
+            this.order = new Order();
+        }
+
+        public Builder investor(Investor investor) {
+            this.order.setInvestor(investor);
+            return this;
+        }
+
+        public Builder stock(Stock stock) {
+            this.order.setStock(stock);
+            return this;
+        }
+
+        public Builder orderType(String orderType) {
+            this.order.setOrderType(orderType);
+            return this;
+        }
+
+        public Builder quantity(Integer quantity) {
+            this.order.setQuantity(quantity);
+            return this;
+        }
+
+        public Builder price(Double price) {
+            this.order.setPrice(price);
+            return this;
+        }
+
+        public Builder status(String status) {
+            this.order.setStatus(status);
+            return this;
+        }
+
+        public Builder timestamp(LocalDateTime timestamp) {
+            this.order.setTimestamp(timestamp);
+            return this;
+        }
+
+        public Order build() {
+            return this.order;
+        }
+    }
 }

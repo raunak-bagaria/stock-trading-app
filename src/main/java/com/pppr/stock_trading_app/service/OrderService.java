@@ -42,15 +42,16 @@ public class OrderService {
         Stock stock = stockRepository.findBySymbol(symbol)
                 .orElseThrow(() -> new ResourceNotFoundException("Stock not found: " + symbol));
 
-        // Creator: OrderService creates Order
-        Order order = new Order();
-        order.setInvestor(investor);
-        order.setStock(stock);
-        order.setOrderType(orderType.toUpperCase());
-        order.setQuantity(quantity);
-        order.setPrice(stock.getCurrentPrice());
-        order.setStatus("COMPLETED"); // simulated immediate execution
-        order.setTimestamp(LocalDateTime.now());
+        // Creator: OrderService creates Order using Builder
+        Order order = new Order.Builder()
+                .investor(investor)
+                .stock(stock)
+                .orderType(orderType.toUpperCase())
+                .quantity(quantity)
+                .price(stock.getCurrentPrice())
+                .status("COMPLETED")
+                .timestamp(LocalDateTime.now())
+                .build();
 
         Order savedOrder = orderRepository.save(order);
 
