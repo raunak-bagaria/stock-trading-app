@@ -44,24 +44,59 @@ public class MarketIndex {
     }
 
     // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getIndexId() { return indexId; }
-    public void setIndexId(String indexId) { this.indexId = indexId; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getIndexName() { return indexName; }
-    public void setIndexName(String indexName) { this.indexName = indexName; }
+    public String getIndexId() {
+        return indexId;
+    }
 
-    public Double getCurrentValue() { return currentValue; }
-    public void setCurrentValue(Double currentValue) { this.currentValue = currentValue; }
+    public void setIndexId(String indexId) {
+        this.indexId = indexId;
+    }
 
-    public Double getChange() { return change; }
-    public void setChange(Double change) { this.change = change; }
+    public String getIndexName() {
+        return indexName;
+    }
 
-    public Double getChangePercentage() { return changePercentage; }
-    public void setChangePercentage(Double changePercentage) { this.changePercentage = changePercentage; }
+    public void setIndexName(String indexName) {
+        this.indexName = indexName;
+    }
 
-    public LocalDateTime getTimestamp() { return timestamp; }
-    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
+    public Double getCurrentValue() {
+        return currentValue;
+    }
+
+    public void setCurrentValue(Double currentValue) {
+        this.currentValue = currentValue;
+    }
+
+    public Double getChange() {
+        return change;
+    }
+
+    public void setChange(Double change) {
+        this.change = change;
+    }
+
+    public Double getChangePercentage() {
+        return changePercentage;
+    }
+
+    public void setChangePercentage(Double changePercentage) {
+        this.changePercentage = changePercentage;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
+    }
 }

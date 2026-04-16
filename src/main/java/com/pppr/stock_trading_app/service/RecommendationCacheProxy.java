@@ -1,5 +1,13 @@
 package com.pppr.stock_trading_app.service;
 
+import com.pppr.stock_trading_app.model.StockRecommendation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 // Spring Framework Annotations
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Primary;
@@ -21,7 +29,7 @@ public class RecommendationCacheProxy implements RecommendationProvider {
 
     // The key is "symbol:userId"
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
-    private final long TTL_MS = 600000;
+    private final long TTL_MS = 600_000; // 10 minutes
 
     @Override
     public StockRecommendation getRecommendation(String symbol, String userId) {

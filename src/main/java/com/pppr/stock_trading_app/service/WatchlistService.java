@@ -2,6 +2,7 @@ package com.pppr.stock_trading_app.service;
 
 import com.pppr.stock_trading_app.model.*;
 import com.pppr.stock_trading_app.repository.*;
+import com.pppr.stock_trading_app.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,7 +27,7 @@ public class WatchlistService {
 
     public Watchlist createWatchlist(String userId, String name) {
         Investor investor = investorRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Investor not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Investor not found: " + userId));
 
         Watchlist watchlist = new Watchlist();
         watchlist.setName(name);
@@ -40,10 +41,10 @@ public class WatchlistService {
 
     public Watchlist addStockToWatchlist(String watchlistId, String symbol) {
         Watchlist watchlist = watchlistRepository.findByWatchlistId(watchlistId)
-                .orElseThrow(() -> new RuntimeException("Watchlist not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Watchlist not found: " + watchlistId));
 
         Stock stock = stockRepository.findBySymbol(symbol)
-                .orElseThrow(() -> new RuntimeException("Stock not found: " + symbol));
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found: " + symbol));
 
         watchlist.addStock(stock);
         return watchlistRepository.save(watchlist);
@@ -51,10 +52,10 @@ public class WatchlistService {
 
     public Watchlist removeStockFromWatchlist(String watchlistId, String symbol) {
         Watchlist watchlist = watchlistRepository.findByWatchlistId(watchlistId)
-                .orElseThrow(() -> new RuntimeException("Watchlist not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Watchlist not found: " + watchlistId));
 
         Stock stock = stockRepository.findBySymbol(symbol)
-                .orElseThrow(() -> new RuntimeException("Stock not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found: " + symbol));
 
         watchlist.removeStock(stock);
         return watchlistRepository.save(watchlist);
@@ -62,7 +63,7 @@ public class WatchlistService {
 
     public void deleteWatchlist(String watchlistId) {
         Watchlist watchlist = watchlistRepository.findByWatchlistId(watchlistId)
-                .orElseThrow(() -> new RuntimeException("Watchlist not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Watchlist not found: " + watchlistId));
         watchlistRepository.delete(watchlist);
     }
 }

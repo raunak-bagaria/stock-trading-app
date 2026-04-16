@@ -2,6 +2,7 @@ package com.pppr.stock_trading_app.service;
 
 import com.pppr.stock_trading_app.model.UserProfile;
 import com.pppr.stock_trading_app.repository.UserProfileRepository;
+import com.pppr.stock_trading_app.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,7 @@ public class UserProfileService {
 
     public UserProfile updateProfile(String userId, UserProfile updatedProfile) {
         UserProfile profile = userProfileRepository.findByInvestor_UserId(userId)
-                .orElseThrow(() -> new RuntimeException("Profile not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found for user: " + userId));
 
         if (updatedProfile.getFullName() != null) profile.setFullName(updatedProfile.getFullName());
         if (updatedProfile.getAddress() != null) profile.setAddress(updatedProfile.getAddress());

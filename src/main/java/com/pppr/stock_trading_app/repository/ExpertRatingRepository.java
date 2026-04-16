@@ -10,4 +10,6 @@ import java.util.List;
 public interface ExpertRatingRepository extends JpaRepository<ExpertRating, Long> {
     List<ExpertRating> findByStock_Id(Long stockId);
     List<ExpertRating> findByAnalyst_Id(Long expertId);
+    /** Bulk fetch — replaces N individual findByStock_Id calls with one IN query. */
+    List<ExpertRating> findByStock_IdIn(List<Long> stockIds);
 }

@@ -1,19 +1,28 @@
 package com.pppr.stock_trading_app.model;
 
+// 1. Add these JPA imports
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Transient;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * DTO (not a JPA entity) — populated from Indian Stock Market API response.
  */
+@Embeddable
 public class Fundamentals {
-
-    private String fundamentalsId;
-    private String stockId;
+    
+    @Column(name = "pe_ratio")
     private double peRatio;
     private double eps;
+    @Column(name = "market_cap")
     private double marketCap;
+    @Column(name = "book_value")
     private double bookValue;
+    @Column(name = "dividend_yield")
     private double dividendYield;
+    @Transient // Not persisted — column does not exist in the DB
     private double roe;
 
     public Fundamentals() {}
@@ -25,11 +34,11 @@ public class Fundamentals {
     }
 
     // Getters and Setters
-    public String getFundamentalsId() { return fundamentalsId; }
-    public void setFundamentalsId(String fundamentalsId) { this.fundamentalsId = fundamentalsId; }
+    // public String getFundamentalsId() { return fundamentalsId; }
+    // public void setFundamentalsId(String fundamentalsId) { this.fundamentalsId = fundamentalsId; }
 
-    public String getStockId() { return stockId; }
-    public void setStockId(String stockId) { this.stockId = stockId; }
+    // public String getStockId() { return stockId; }
+    // public void setStockId(String stockId) { this.stockId = stockId; }
 
     public double getPeRatio() { return peRatio; }
     public void setPeRatio(double peRatio) { this.peRatio = peRatio; }

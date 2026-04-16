@@ -2,6 +2,7 @@ package com.pppr.stock_trading_app.service;
 
 import com.pppr.stock_trading_app.model.*;
 import com.pppr.stock_trading_app.repository.*;
+import com.pppr.stock_trading_app.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -36,10 +37,10 @@ public class OrderService {
      */
     public Order placeOrder(String userId, String symbol, String orderType, int quantity) {
         Investor investor = investorRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Investor not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Investor not found: " + userId));
 
         Stock stock = stockRepository.findBySymbol(symbol)
-                .orElseThrow(() -> new RuntimeException("Stock not found: " + symbol));
+                .orElseThrow(() -> new ResourceNotFoundException("Stock not found: " + symbol));
 
         // Creator: OrderService creates Order
         Order order = new Order();
