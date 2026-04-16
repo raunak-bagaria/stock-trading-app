@@ -33,3 +33,7 @@ coverage/
 # H2 DB files (if persisted)
 *.mv.db
 *.trace.db
+
+specs/
+__pycache__/
+.venv/
