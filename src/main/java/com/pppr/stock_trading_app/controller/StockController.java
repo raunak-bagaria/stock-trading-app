@@ -90,7 +90,7 @@ public class StockController {
         List<StockRecommendation> recommendations = new ArrayList<>();
 
         for (Stock stock : stocks) {
-            StockRecommendation rec = recommendationProvider.getRecommendation(stock.getSymbol(), userId);
+            StockRecommendation rec = recommendationProvider.getRecommendation(stock, userId);
             if (rec != null) {
                 recommendations.add(rec);
             }

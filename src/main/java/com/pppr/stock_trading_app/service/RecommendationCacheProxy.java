@@ -47,6 +47,31 @@ public class RecommendationCacheProxy implements RecommendationProvider {
         return rec;
     }
 
+    @Override
+    public StockRecommendation getRecommendation(com.pppr.stock_trading_app.model.Stock stock, String userId) {
+        String symbol = stock.getSymbol();
+        String cacheKey = symbol + ":" + userId;
+        CacheEntry entry = cache.get(cacheKey);
+
+        // Logic: (CurrentTime - CreatedAt) > TTL
+        if (entry != null && !entry.isExpired(TTL_MS)) {
+            System.out.println("[Proxy] Valid cache hit for " + symbol);
+            return entry.getRecommendation();
+        }
+
+        // Cache Miss or Expired
+        if (entry != null) {
+            System.out.println("[Proxy] Cache expired for " + symbol + ". Refreshing...");
+        }
+
+        StockRecommendation rec = realEngine.getRecommendation(stock, userId);
+        if (rec != null) {
+            cache.put(cacheKey, new CacheEntry(rec));
+        }
+
+        return rec;
+    }
+
     private static class CacheEntry {
         private final StockRecommendation recommendation;
         private final long createdAt;
