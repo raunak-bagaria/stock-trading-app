@@ -6,19 +6,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-// Spring Framework Annotations
-import org.springframework.stereotype.Service;
-import org.springframework.context.annotation.Primary;
-import org.springframework.beans.factory.annotation.Autowired;
-
-// Java Collection & Concurrency Utilities
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-// Your Project Models
-import com.pppr.stock_trading_app.model.StockRecommendation;
+import java.util.concurrent.ConcurrentHashMap;  
 
 @Service
 @Primary
@@ -47,6 +35,8 @@ public class RecommendationCacheProxy implements RecommendationProvider {
             System.out.println("[Proxy] Cache expired for " + symbol + ". Refreshing...");
         }
 
+        cleanupCache(); // Prevent unbounded cache growth
+
         StockRecommendation rec = realEngine.getRecommendation(symbol, userId);
         if (rec != null) {
             cache.put(cacheKey, new CacheEntry(rec));
@@ -72,12 +62,18 @@ public class RecommendationCacheProxy implements RecommendationProvider {
             System.out.println("[Proxy] Cache expired for " + symbol + ". Refreshing...");
         }
 
+        cleanupCache(); // Prevent unbounded cache growth
+
         StockRecommendation rec = realEngine.getRecommendation(stock, userId);
         if (rec != null) {
             cache.put(cacheKey, new CacheEntry(rec));
         }
 
         return rec;
+    }
+
+    private void cleanupCache() {
+        cache.entrySet().removeIf(e -> e.getValue().isExpired(TTL_MS));
     }
 
     private static class CacheEntry {
@@ -98,4 +94,3 @@ public class RecommendationCacheProxy implements RecommendationProvider {
         }
     }
 }
-// have not implemented cleanup yet just restart app if mem leak
