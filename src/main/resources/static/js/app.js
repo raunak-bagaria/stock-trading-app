@@ -61,11 +61,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const email = document.getElementById('reg-email').value;
         const phone = document.getElementById('reg-phone').value;
         const password = document.getElementById('reg-password').value;
+        const userType = document.getElementById('reg-user-type').value;
         try {
             const res = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, phoneNumber: phone, password, userType: 'INVESTOR' })
+                body: JSON.stringify({ name, email, phoneNumber: phone, password, userType: userType })
             });
             const data = await res.json();
             if (data.error) { showAuthError(data.error); return; }
@@ -335,6 +336,19 @@ function formatCurrency(val, symbol = '') {
     // Defer to formatGenericUSD which translates USD back into activeCurrency
     return formatGenericUSD(valInUSD);
 }
+
+function getStockNativeCurrency(symbol = '') {
+    return symbol && (symbol.endsWith('.NS') || symbol.endsWith('.BO')) ? 'INR' : 'USD';
+}
+
+function convertCurrencyAmount(amount, fromCurrency, toCurrency) {
+    if (amount == null || isNaN(amount)) return amount;
+    if (fromCurrency === toCurrency) return amount;
+    if (fromCurrency === 'USD' && toCurrency === 'INR') return amount * usdToInrRate;
+    if (fromCurrency === 'INR' && toCurrency === 'USD') return amount / usdToInrRate;
+    return amount;
+}
+
 // For generic absolute monetary values stored internally as USD equivalents (like Portfolio Totals)
 function formatGenericUSD(val) {
     if (val == null || isNaN(val)) return '--';
@@ -834,6 +848,11 @@ window.openStockDetails = async (symbol) => {
     currentSdSymbol = symbol;
     document.getElementById('sd-symbol').textContent = symbol;
     document.getElementById('sd-company').textContent = 'Loading...';
+    const nativeCurrency = getStockNativeCurrency(symbol);
+    const ratingCurrencyEl = document.getElementById('sd-new-rating-currency');
+    if (ratingCurrencyEl) {
+        ratingCurrencyEl.value = nativeCurrency;
+    }
 
     // Reset UI elements before fetching
     document.getElementById('sd-price').textContent = '--';
@@ -993,8 +1012,12 @@ if (submitBtn) {
 
         const action = document.getElementById('sd-new-rating-action').value;
         const price = parseFloat(document.getElementById('sd-new-rating-price').value);
+        const inputCurrency = document.getElementById('sd-new-rating-currency').value;
+        const nativeCurrency = getStockNativeCurrency(currentSdSymbol);
 
         if (!price || price <= 0) { alert('Valid target price required'); return; }
+
+        const normalizedTargetPrice = Number(convertCurrencyAmount(price, inputCurrency, nativeCurrency).toFixed(2));
 
         try {
             const res = await fetch('/api/expert-ratings', {
@@ -1003,7 +1026,7 @@ if (submitBtn) {
                 body: JSON.stringify({
                     stock: { symbol: currentSdSymbol },
                     rating: action,
-                    targetPrice: price
+                    targetPrice: normalizedTargetPrice
                 })
             });
 
